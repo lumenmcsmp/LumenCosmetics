@@ -3,7 +3,8 @@
   "package": "dev.lumenmc.cosmetics.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ServerPlayerMixin"
+    "ServerPlayerMixin",
+    "PetEntityMixin"
   ],
   "client": [
     "AbstractContainerScreenAccessor",

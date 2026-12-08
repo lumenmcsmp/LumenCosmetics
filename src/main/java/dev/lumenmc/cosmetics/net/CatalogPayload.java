@@ -11,19 +11,21 @@ import java.util.List;
 /** S2C: the particle presets this player may use and the one currently active ("" = none). */
 public record CatalogPayload(int protocol, List<Entry> presets, String selected) implements CustomPacketPayload {
     public static final int PROTOCOL = 1;
+    public static final int MAX_PRESETS = 512;
+    public static final int MAX_STRING = 128;
     public static final Type<CatalogPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("lumencosmetics", "catalog_v2"));
 
     public record Entry(String id, String name) {
         public static final StreamCodec<RegistryFriendlyByteBuf, Entry> CODEC = StreamCodec.composite(
-                ByteBufCodecs.stringUtf8(128), Entry::id,
-                ByteBufCodecs.stringUtf8(128), Entry::name,
+                ByteBufCodecs.stringUtf8(MAX_STRING), Entry::id,
+                ByteBufCodecs.stringUtf8(MAX_STRING), Entry::name,
                 Entry::new);
     }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CatalogPayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, CatalogPayload::protocol,
-            Entry.CODEC.apply(ByteBufCodecs.list(512)), CatalogPayload::presets,
-            ByteBufCodecs.stringUtf8(128), CatalogPayload::selected,
+            Entry.CODEC.apply(ByteBufCodecs.list(MAX_PRESETS)), CatalogPayload::presets,
+            ByteBufCodecs.stringUtf8(MAX_STRING), CatalogPayload::selected,
             CatalogPayload::new);
 
     @Override

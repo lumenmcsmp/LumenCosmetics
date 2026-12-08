@@ -20,7 +20,7 @@ public class SimpleParticle extends AbstractParticle {
 
     public static final Identifier LOCATION = Identifier.withDefaultNamespace("simple");
     public static final MapCodec<SimpleParticle> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-        Codec.INT.optionalFieldOf("count", 1).forGetter(SimpleParticle::count),
+        Codec.intRange(0, 1000).optionalFieldOf("count", 1).forGetter(SimpleParticle::count),
         Vec3.CODEC.fieldOf("pos").forGetter(SimpleParticle::pos),
         Vec3.CODEC.optionalFieldOf("delta", Vec3.ZERO).forGetter(SimpleParticle::delta),
         Codec.FLOAT.optionalFieldOf("speed", 0f).forGetter(SimpleParticle::speed),

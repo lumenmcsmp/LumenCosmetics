@@ -51,6 +51,13 @@ public final class LumenCosmeticsConfig {
         } catch (IOException | RuntimeException e) {
             LumenCosmetics.LOGGER.error("Could not read {}, using defaults", file, e);
         }
-        if (instance.hatBlockedItems == null) instance.hatBlockedItems = new ArrayList<>();
+        instance.sanitize();
+    }
+
+    /** Keeps hand edited values usable (the file itself is left as the admin wrote it). */
+    public void sanitize() {
+        if (hatBlockedItems == null) hatBlockedItems = new ArrayList<>();
+        maxPetsPerPlayer = Math.max(0, Math.min(maxPetsPerPlayer, dev.lumenmc.cosmetics.net.PetCatalogPayload.MAX_ACTIVE));
+        petFollowDistance = Double.isNaN(petFollowDistance) ? 2.0 : Math.max(0.5, Math.min(petFollowDistance, 10.0));
     }
 }

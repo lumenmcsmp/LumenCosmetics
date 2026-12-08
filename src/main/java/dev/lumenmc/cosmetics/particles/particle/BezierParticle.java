@@ -23,7 +23,7 @@ public class BezierParticle extends AbstractParticle {
     public static final Identifier LOCATION = Identifier.withDefaultNamespace("bezier");
     public static final MapCodec<BezierParticle> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
         Codec.list(Codec.list(Vec3.CODEC)).fieldOf("curves").forGetter(BezierParticle::curves),
-        Codec.INT.fieldOf("steps").forGetter(BezierParticle::steps),
+        Codec.intRange(1, 1000).fieldOf("steps").forGetter(BezierParticle::steps),
         Codec.FLOAT.optionalFieldOf("speed", 0f).forGetter(BezierParticle::speed),
         ParticleTypes.CODEC.fieldOf("particle_type").forGetter(BezierParticle::particleOptions),
         CustomCodecs.ANCHOR.optionalFieldOf("anchor", EntityAnchorArgument.Anchor.FEET).forGetter(BezierParticle::anchor),

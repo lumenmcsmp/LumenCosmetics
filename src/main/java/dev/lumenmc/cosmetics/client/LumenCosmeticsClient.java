@@ -86,8 +86,14 @@ public class LumenCosmeticsClient implements ClientModInitializer {
     }
 
     private static void onCatalog(Minecraft mc, CatalogPayload payload) {
+        String previous = ClientState.selected();
         ClientState.setCatalog(payload);
         ClientConfig cfg = ClientConfig.get();
+        String remembered = PresetList.remember(cfg.lastPreset, previous, payload.selected());
+        if (!remembered.equals(cfg.lastPreset)) {
+            cfg.lastPreset = remembered;
+            ClientConfig.save();
+        }
         // first catalog of a connection: bring back the preset the player had last time
         if (ClientState.takeAutoApply() && cfg.rememberPreset && payload.selected().isEmpty() && !cfg.lastPreset.isEmpty()
                 && payload.presets().stream().anyMatch(e -> e.id().equals(cfg.lastPreset)) && mc.player != null) {

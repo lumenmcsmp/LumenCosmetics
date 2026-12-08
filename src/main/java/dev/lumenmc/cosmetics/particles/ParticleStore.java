@@ -3,6 +3,7 @@ package dev.lumenmc.cosmetics.particles;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.lumenmc.cosmetics.LumenCosmetics;
+import dev.lumenmc.cosmetics.config.BrokenFiles;
 import dev.lumenmc.cosmetics.config.LumenCosmeticsConfig;
 
 import java.io.IOException;
@@ -29,9 +30,17 @@ public final class ParticleStore {
         try {
             if (!Files.exists(file())) return;
             Map<String, String> raw = GSON.fromJson(Files.readString(file()), new TypeToken<Map<String, String>>() {}.getType());
-            if (raw != null) raw.forEach((k, v) -> SELECTED.put(UUID.fromString(k), v));
+            if (raw != null) raw.forEach((k, v) -> {
+                try {
+                    if (v != null) SELECTED.put(UUID.fromString(k), v);
+                } catch (IllegalArgumentException e) {
+                    LumenCosmetics.LOGGER.warn("Skipping bad uuid in {}", file());
+                    BrokenFiles.preserve(file());
+                }
+            });
         } catch (IOException | RuntimeException e) {
             LumenCosmetics.LOGGER.error("Could not read particle selections", e);
+            BrokenFiles.preserve(file());
         }
     }
 

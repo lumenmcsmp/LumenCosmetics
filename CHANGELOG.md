@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2
+Bug fix pass.
+- Pets: the pet chicken no longer lays eggs; boats and minecarts no longer pick pets up; arrows pass through them and they no longer hold pressure plates or tripwires; hidden while you are dead or spectating; a new choice or dimension applies at once instead of after up to 5 s; leftovers from a crash are removed even with pets turned off; boss entities stay blocked without the `minecraft:` prefix.
+- `/hat`: taking a hat off with a full inventory in creative no longer deletes it. `hatBlockedItems` entries work without namespace.
+- Typing: the head mark no longer shows on every member of the typer's team (shared teams only get the tab list mark), and the tab list keeps team colors and prefixes while typing.
+- Particles: losing the permission turns the trail off; the client no longer re-applies a particle you turned off with `/particles disable`; presets with invalid `steps`/`count` are rejected instead of hanging the server.
+- Robustness: over-long names or too many presets/skins in config no longer disconnect modded clients; broken selection files are copied to `*.broken` before being rewritten; a broken client config is no longer overwritten; invalid values are clamped.
+- Server messages are translatable (English fallback for clients without the mod).
+
 ## 0.4.1
 - Keybinds are now unbound by default; assign them in Controls.
 

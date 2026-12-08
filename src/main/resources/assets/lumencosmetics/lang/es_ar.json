@@ -71,5 +71,22 @@
   "lumencosmetics.pet.summoned": "%s ahora te sigue.",
   "lumencosmetics.pet.dismissed": "Mascota despedida.",
   "lumencosmetics.pet.denied": "No podés tener mascota.",
-  "lumencosmetics.pet.unknown": "Ese aspecto de mascota no está disponible."
+  "lumencosmetics.pet.unknown": "Ese aspecto de mascota no está disponible.",
+  "lumencosmetics.hat.nothing": "Tené un ítem en la mano para ponértelo de sombrero.",
+  "lumencosmetics.hat.bound": "Tu sombrero está maldito con vinculación.",
+  "lumencosmetics.hat.blocked": "No podés ponerte eso de sombrero.",
+  "lumencosmetics.hat.none": "No tenés ningún sombrero puesto.",
+  "lumencosmetics.hat.worn": "¡Disfrutá tu sombrero nuevo!",
+  "lumencosmetics.hat.removed": "Te sacaste el sombrero.",
+  "lumencosmetics.particles.disabled": "Efecto de partículas desactivado.",
+  "lumencosmetics.particles.reloaded": "Partículas recargadas (%s).",
+  "lumencosmetics.particles.reload_errors": "Se recargó con errores, mirá el log del servidor.",
+  "lumencosmetics.particles.list": "Partículas (%s): %s",
+  "lumencosmetics.particles.unknown": "No existe la partícula '%s'.",
+  "lumencosmetics.particles.denied": "No tenés acceso a '%s'.",
+  "lumencosmetics.particles.set": "Partícula elegida: %s.",
+  "lumencosmetics.options.anchor.top_left": "arriba a la izquierda",
+  "lumencosmetics.options.anchor.top_right": "arriba a la derecha",
+  "lumencosmetics.options.anchor.bottom_left": "abajo a la izquierda",
+  "lumencosmetics.options.anchor.bottom_right": "abajo a la derecha"
 }

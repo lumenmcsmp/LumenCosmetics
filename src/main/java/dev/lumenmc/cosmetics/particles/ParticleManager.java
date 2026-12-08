@@ -6,6 +6,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import dev.lumenmc.cosmetics.LumenCosmetics;
 import dev.lumenmc.cosmetics.config.LumenCosmeticsConfig;
+import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
@@ -101,7 +102,9 @@ public final class ParticleManager {
             String id = ParticleStore.get(player.getUUID());
             if (id == null) continue;
             MagicParticle p = particles.get(id);
-            if (p != null) p.display(player.createCommandSourceStack());
+            if (p != null && CatalogService.mayShow(id, node -> Permissions.check(player, node, true))) {
+                p.display(player.createCommandSourceStack());
+            }
         }
     }
 

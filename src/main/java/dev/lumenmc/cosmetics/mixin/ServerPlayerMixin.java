@@ -15,7 +15,6 @@ public abstract class ServerPlayerMixin {
     private void lumencosmetics$typing(CallbackInfoReturnable<Component> cir) {
         ServerPlayer self = (ServerPlayer) (Object) this;
         if (!TypingService.isTyping(self.getUUID())) return;
-        Component base = cir.getReturnValue() != null ? cir.getReturnValue() : self.getName();
-        cir.setReturnValue(base.copy().append(TypingService.MARK));
+        cir.setReturnValue(TypingService.tabName(cir.getReturnValue(), self.getTeam(), self.getName()));
     }
 }

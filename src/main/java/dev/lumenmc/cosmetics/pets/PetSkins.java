@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import dev.lumenmc.cosmetics.LumenCosmetics;
 import dev.lumenmc.cosmetics.config.LumenCosmeticsConfig;
+import dev.lumenmc.cosmetics.net.PetCatalogPayload;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -62,9 +63,15 @@ public final class PetSkins {
         if (list == null) return out;
         for (PetSkin s : new ArrayList<>(list)) {
             if (s == null || s.id() == null || s.id().isBlank() || s.entity() == null || s.entity().isBlank()) continue;
-            if (PetLogic.BLOCKED_ENTITIES.contains(s.entity())) continue;
+            // "wither" and "minecraft:wither" are the same entity
+            String entity = s.entity().indexOf(':') < 0 ? "minecraft:" + s.entity() : s.entity();
+            if (PetLogic.BLOCKED_ENTITIES.contains(entity)) continue;
+            if (s.id().length() > PetCatalogPayload.MAX_STRING || entity.length() > PetCatalogPayload.MAX_STRING) {
+                LumenCosmetics.LOGGER.warn("Skipping pet skin with an id or entity longer than {} characters", PetCatalogPayload.MAX_STRING);
+                continue;
+            }
             String name = s.name() == null || s.name().isBlank() ? s.id() : s.name();
-            out.putIfAbsent(s.id(), new PetSkin(s.id(), name, s.entity(), s.nbt(), s.scale()));
+            out.putIfAbsent(s.id(), new PetSkin(s.id(), PetLogic.truncate(name, PetCatalogPayload.MAX_STRING), entity, s.nbt(), s.scale()));
         }
         return out;
     }

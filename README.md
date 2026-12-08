@@ -4,7 +4,7 @@
 
 **Report issues to:** https://github.com/lumenmcsmp/LumenCosmetics/issues
 
-Formerly *Cosmetics* (renamed in 0.3.0). Server-side cosmetics for Fabric 26.3 (Java 25): particle trails, `/hat`, and a chat typing indicator. Players need no mod, except to *trigger* the typing indicator.
+Formerly *Cosmetics* (renamed in 0.3.0). Server-side cosmetics for Fabric 26.3 (Java 25): particle trails, `/hat`, decorative pets and a chat typing indicator. Players need no mod, except to *trigger* the typing indicator and to choose a pet.
 
 | Module | What | Config toggle |
 |---|---|---|
@@ -13,14 +13,14 @@ Formerly *Cosmetics* (renamed in 0.3.0). Server-side cosmetics for Fabric 26.3 (
 | `pets` | A decorative pet (vanilla mob or display entity, no AI/damage/collision) that floats behind you. Pick the look in the client screen (Pets tab) | `pets` |
 | `typing` | Shows ✎ next to a player's name in the tab list and above their head while they type in chat | `typing` |
 
-Settings: `config/cosmetics.json`. Permissions use fabric-permissions-api (LuckPerms etc.):
+Settings: `config/lumencosmetics.json`. Permissions use fabric-permissions-api (LuckPerms etc.):
 `cosmetics.hat`, `cosmetics.hat.bypassbinding`, `cosmetics.hat.prevent.bypass`, `cosmetics.particles`,
 `cosmetics.particles.preset.<id>`, `cosmetics.particles.reload` (op), `cosmetics.typing.show`.
 
-**Typing indicator:** a vanilla client sends nothing while you type, so the same jar must be installed on the client of whoever types. Everyone else sees the marker without installing anything.
+**Typing indicator:** a vanilla client sends nothing while you type, so the same jar must be installed on the client of whoever types. Everyone else sees the marker without installing anything. If the typist shares a scoreboard team with other online players, the head mark is skipped (a team suffix would mark all of them); the tab list mark still shows.
 
 ## Pets (0.4.0)
-Each pet is a plain vanilla entity tagged `lumencosmetics_pet`, driven only by the server, so vanilla clients see it without errors. It is never saved: it is removed on disconnect/stop and any leftover found on load is refused.
+Each pet is a plain vanilla entity tagged `lumencosmetics_pet`, driven only by the server, so vanilla clients see it without errors. It is removed on disconnect/stop (and hidden while you are dead or spectating), and any leftover found on load after a crash is refused.
 
 - `config/lumencosmetics/pets.json`: list of looks `{ "id", "name", "entity", "nbt", "scale" }`. `entity` must be a Mob, display entity or armor stand (bosses are blocked); `nbt` is optional SNBT (e.g. `{Variant:2}` for a parrot, an `item` for `minecraft:item_display`); `scale` resizes living mobs (max 4).
 - `lumencosmetics.json`: `pets`, `maxPetsPerPlayer` (1), `defaultPetSkin` (for players who never chose, e.g. without the client mod), `petFollowDistance` (2.0).

@@ -27,6 +27,9 @@ public final class TypingService {
     private static final TypingTimeouts STATE = new TypingTimeouts(6000);
     private static final java.util.Map<UUID, Long> LAST_START = new java.util.HashMap<>();
 
+    /** typer -> team whose copy on the clients carries the mark, so exactly that one is restored. */
+    private static final java.util.Map<UUID, String> MARKED = new java.util.HashMap<>();
+
     private TypingService() {
     }
 
@@ -46,7 +49,8 @@ public final class TypingService {
             // the joiner missed the team packets of everyone who is already typing
             for (ServerPlayer other : server.getPlayerList().getPlayers()) {
                 if (other == handler.getPlayer() || !STATE.isTyping(other.getUUID())) continue;
-                sendNametag(handler.getPlayer(), other, true);
+                String team = MARKED.get(other.getUUID());
+                if (team != null) showMark(handler.getPlayer(), other, team);
                 if (ServerPlayNetworking.canSend(handler.getPlayer(), TypingStatePayload.TYPE)) {
                     ServerPlayNetworking.send(handler.getPlayer(), new TypingStatePayload(other.getUUID(), true));
                 }
@@ -70,37 +74,68 @@ public final class TypingService {
         return STATE.isTyping(id);
     }
 
+    /**
+     * Team to put the nametag mark on: a temporary one for players without team, their own team when nobody else visible is
+     * in it, or null (no head mark) because a team suffix would also mark every teammate.
+     */
+    public static String markTeam(String realTeam, java.util.Collection<String> members, String self,
+                                  java.util.function.Predicate<String> visible, String temp) {
+        if (realTeam == null) return temp;
+        for (String m : members) if (!m.equals(self) && visible.test(m)) return null;
+        return realTeam;
+    }
+
+    /** Tab list entry while typing. Without a custom name the client formats with the team, so do the same here. */
+    public static Component tabName(Component custom, net.minecraft.world.scores.Team team, Component name) {
+        Component base = custom != null ? custom : PlayerTeam.formatNameForTeam(team, name);
+        return base.copy().append(MARK);
+    }
+
     private static void refresh(ServerPlayer p) {
         MinecraftServer server = p.level().getServer();
         boolean typing = STATE.isTyping(p.getUUID());
         server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
                 EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME), java.util.List.of(p)));
+        String target = null;
+        if (typing) {
+            PlayerTeam real = p.getTeam();
+            target = markTeam(real == null ? null : real.getName(), real == null ? java.util.List.of() : real.getPlayers(),
+                    p.getScoreboardName(), m -> server.getPlayerList().getPlayerByName(m) != null, tempName(p));
+        }
+        String previous = target == null ? MARKED.remove(p.getUUID()) : MARKED.put(p.getUUID(), target);
         TypingStatePayload state = new TypingStatePayload(p.getUUID(), typing);
         for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
-            sendNametag(viewer, p, typing);
+            if (previous != null && !previous.equals(target)) hideMark(viewer, p, previous);
+            if (target != null) showMark(viewer, p, target);
             if (ServerPlayNetworking.canSend(viewer, TypingStatePayload.TYPE)) ServerPlayNetworking.send(viewer, state);
         }
     }
 
     /** Nametag marker via team packets to one viewer; the real scoreboard is never modified. */
-    private static void sendNametag(ServerPlayer viewer, ServerPlayer p, boolean typing) {
+    private static void showMark(ServerPlayer viewer, ServerPlayer p, String teamName) {
         MinecraftServer server = p.level().getServer();
-        PlayerTeam real = p.getTeam() instanceof PlayerTeam t ? t : null;
-        String entry = p.getScoreboardName();
-        var conn = viewer.connection;
-        if (typing) {
-            PlayerTeam shown = new PlayerTeam(server.getScoreboard(), real != null ? real.getName() : tempName(p));
-            if (real != null) copy(real, shown);
-            shown.setPlayerSuffix(real != null ? real.getPlayerSuffix().copy().append(MARK) : MARK);
-            conn.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(shown, real == null));
-            if (real == null) {
-                conn.send(ClientboundSetPlayerTeamPacket.createPlayerPacket(shown, entry, ClientboundSetPlayerTeamPacket.Action.ADD));
-            }
-        } else if (real != null) {
-            conn.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(real, false));
-        } else {
-            conn.send(ClientboundSetPlayerTeamPacket.createRemovePacket(new PlayerTeam(server.getScoreboard(), tempName(p))));
+        boolean temp = teamName.equals(tempName(p));
+        PlayerTeam real = temp ? null : server.getScoreboard().getPlayerTeam(teamName);
+        if (!temp && real == null) return;
+        PlayerTeam shown = new PlayerTeam(server.getScoreboard(), teamName);
+        if (real != null) copy(real, shown);
+        shown.setPlayerSuffix(real != null ? real.getPlayerSuffix().copy().append(MARK) : MARK);
+        viewer.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(shown, temp));
+        if (temp) {
+            viewer.connection.send(ClientboundSetPlayerTeamPacket.createPlayerPacket(shown, p.getScoreboardName(),
+                    ClientboundSetPlayerTeamPacket.Action.ADD));
         }
+    }
+
+    private static void hideMark(ServerPlayer viewer, ServerPlayer p, String teamName) {
+        MinecraftServer server = p.level().getServer();
+        if (teamName.equals(tempName(p))) {
+            viewer.connection.send(ClientboundSetPlayerTeamPacket.createRemovePacket(new PlayerTeam(server.getScoreboard(), teamName)));
+            return;
+        }
+        PlayerTeam real = server.getScoreboard().getPlayerTeam(teamName);
+        // a deleted team was already removed on the clients by the server itself
+        if (real != null) viewer.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(real, false));
     }
 
     private static String tempName(ServerPlayer p) {

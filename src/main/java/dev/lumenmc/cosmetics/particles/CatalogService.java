@@ -19,9 +19,19 @@ public final class CatalogService {
     /** Pure: presets (id to display name, any order) filtered by permission, sorted by id. */
     public static CatalogPayload build(Map<String, String> names, Predicate<String> allowed, String selected) {
         List<CatalogPayload.Entry> out = new ArrayList<>();
-        names.keySet().stream().sorted().filter(allowed).forEach(id -> out.add(new CatalogPayload.Entry(id, names.get(id))));
+        // never exceed the codec limits: an oversized payload would disconnect the player
+        names.keySet().stream().sorted().filter(id -> id.length() <= CatalogPayload.MAX_STRING).filter(allowed)
+                .limit(CatalogPayload.MAX_PRESETS).forEach(id -> {
+                    String name = names.get(id);
+                    out.add(new CatalogPayload.Entry(id, dev.lumenmc.cosmetics.pets.PetLogic.truncate(name, CatalogPayload.MAX_STRING)));
+                });
         boolean selectedOk = selected != null && out.stream().anyMatch(e -> e.id().equals(selected));
         return new CatalogPayload(CatalogPayload.PROTOCOL, out, selectedOk ? selected : "");
+    }
+
+    /** Checked while playing too: losing the permission turns the saved trail off. */
+    public static boolean mayShow(String id, Predicate<String> hasNode) {
+        return hasNode.test("cosmetics.particles") && hasNode.test("cosmetics.particles.preset." + id);
     }
 
     public static void send(ServerPlayer p) {

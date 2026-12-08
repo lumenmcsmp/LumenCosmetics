@@ -29,6 +29,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.storage.TagValueInput;
 
@@ -60,6 +61,8 @@ public final class PetService {
     private static final class Live {
         final List<Entity> entities = new ArrayList<>();
         List<PetChoice> spawnedFor = List.of();
+        List<PetChoice> attempted;
+        ServerLevel level;
         long retryAt;
     }
 
@@ -74,6 +77,10 @@ public final class PetService {
             LAST_REQUEST.remove(handler.getPlayer().getUUID());
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> clearAll());
+    }
+
+    /** Always registered, even with pets turned off, so a leftover from a crash can never stay in the world. */
+    public static void guard() {
         // leftovers from a crash (saved with the chunk) or a stolen copy never load
         ServerEntityEvents.ALLOW_LOAD.register((entity, level, reason, isNew) -> !(entity.entityTags().contains(TAG) && !isTracked(entity)));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
@@ -111,6 +118,11 @@ public final class PetService {
         return PetLogic.clamp(ok, cfg.maxPetsPerPlayer);
     }
 
+    /** The pets that should be in the world right now: none for dead or spectating owners (the choice is kept). */
+    public static List<PetChoice> outNow(ServerPlayer p) {
+        return p.isSpectator() || !p.isAlive() ? List.of() : desired(p);
+    }
+
     private static void handle(ServerPlayer p, PetSelectPayload payload) {
         if (!LumenCosmeticsConfig.get().pets || payload.protocol() != PetSelectPayload.PROTOCOL) return;
         long now = System.currentTimeMillis();
@@ -142,9 +154,10 @@ public final class PetService {
     public static PetCatalogPayload buildCatalog(Map<String, PetSkin> skins, java.util.function.Predicate<String> allowed,
                                                  List<PetChoice> active, int max) {
         List<PetCatalogPayload.Skin> out = new ArrayList<>();
-        skins.values().stream().filter(s -> allowed.test(s.id())).forEach(s -> out.add(new PetCatalogPayload.Skin(s.id(), s.name(), s.entity())));
+        // never exceed the codec limits: an oversized payload would disconnect the player
+        skins.values().stream().filter(s -> allowed.test(s.id())).limit(PetCatalogPayload.MAX_SKINS).forEach(s -> out.add(new PetCatalogPayload.Skin(s.id(), s.name(), s.entity())));
         List<PetCatalogPayload.Active> act = new ArrayList<>();
-        for (PetChoice c : active) act.add(new PetCatalogPayload.Active(c.skin(), c.name()));
+        for (PetChoice c : PetLogic.clamp(active, PetCatalogPayload.MAX_ACTIVE)) act.add(new PetCatalogPayload.Active(c.skin(), PetLogic.sanitizeName(c.name())));
         return new PetCatalogPayload(PetCatalogPayload.PROTOCOL, Math.max(1, max), out, act);
     }
 
@@ -163,7 +176,7 @@ public final class PetService {
         }
         double dist = Math.max(0.5, LumenCosmeticsConfig.get().petFollowDistance);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            List<PetChoice> want = desired(p);
+            List<PetChoice> want = outNow(p);
             Live live = LIVE.get(p.getUUID());
             if (want.isEmpty()) {
                 if (live != null) clear(p.getUUID());
@@ -175,9 +188,11 @@ public final class PetService {
             }
             boolean sameLevel = live.entities.stream().allMatch(e -> !e.isRemoved() && e.level() == p.level());
             boolean complete = live.entities.size() == want.size() && want.equals(live.spawnedFor);
-            if (!(sameLevel && complete)) {
-                if (tickCount < live.retryAt) continue;
+            boolean changed = !want.equals(live.attempted) || live.level != p.level();
+            if (!(sameLevel && complete) && PetLogic.mayRespawn(changed, tickCount, live.retryAt)) {
                 respawn(p, live, want);
+                live.attempted = want;
+                live.level = p.level();
                 live.retryAt = tickCount + RETRY_TICKS;
             }
             follow(p, live, dist);
@@ -230,6 +245,8 @@ public final class PetService {
                 m.setNoAi(true);
                 m.setPersistenceRequired();
             }
+            // egg laying is not AI: a pet chicken would be an item farm
+            if (e instanceof Chicken c) c.eggTime = Integer.MAX_VALUE;
             if (e instanceof LivingEntity le && skin.scale() != 1.0 && le.getAttribute(Attributes.SCALE) != null) {
                 le.getAttribute(Attributes.SCALE).setBaseValue(skin.scale());
             }
@@ -248,7 +265,7 @@ public final class PetService {
         int n = live.entities.size();
         for (int i = 0; i < n; i++) {
             Entity pet = live.entities.get(i);
-            if (pet.isRemoved()) continue;
+            if (pet.isRemoved() || pet.level() != p.level()) continue;
             double[] o = PetLogic.offset(p.getYRot(), dist, i, n);
             double tx = p.getX() + o[0], ty = p.getY() + 0.1, tz = p.getZ() + o[1];
             double dx = tx - pet.getX(), dy = ty - pet.getY(), dz = tz - pet.getZ();

@@ -18,6 +18,16 @@ public final class HatLogic {
         TAKE_OFF
     }
 
+    /** Config entries may omit the "minecraft:" namespace. */
+    public static boolean isBlocked(java.util.List<String> blocked, String itemId) {
+        for (String b : blocked) {
+            if (b == null) continue;
+            String id = b.trim();
+            if (itemId.equals(id.indexOf(':') < 0 ? "minecraft:" + id : id)) return true;
+        }
+        return false;
+    }
+
     public static Action decide(boolean handEmpty, boolean headEmpty, boolean headBound, boolean canBypassBinding,
                                 boolean handBlocked) {
         if (!headEmpty && headBound && !canBypassBinding) return Action.BOUND;

@@ -32,6 +32,7 @@ public class LumenCosmetics implements ModInitializer {
         LumenCosmeticsConfig cfg = LumenCosmeticsConfig.get();
         if (cfg.particles) ServerLifecycleEvents.SERVER_STARTING.register(server -> ParticleManager.init());
         if (cfg.typing) TypingService.init();
+        dev.lumenmc.cosmetics.pets.PetService.guard();
         if (cfg.pets) dev.lumenmc.cosmetics.pets.PetService.init();
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, environment) -> {
             if (cfg.hat) HatCommand.register(dispatcher);

@@ -27,7 +27,18 @@ public final class PetLogic {
             if (!Character.isISOControl(c)) sb.append(c);
         }
         String s = sb.toString().trim();
-        return s.length() > MAX_NAME ? s.substring(0, MAX_NAME).trim() : s;
+        return truncate(s, MAX_NAME).trim();
+    }
+
+    /** At most {@code max} chars, never cutting a surrogate pair (emoji) in half. */
+    public static String truncate(String s, int max) {
+        if (s.length() <= max) return s;
+        return s.substring(0, Character.isHighSurrogate(s.charAt(max - 1)) ? max - 1 : max);
+    }
+
+    /** A failed spawn is retried only after a pause; a new choice or a new dimension is applied at once. */
+    public static boolean mayRespawn(boolean changed, long tick, long retryAt) {
+        return changed || tick >= retryAt;
     }
 
     /** Adds a pet, dropping the oldest ones so the list never exceeds max (max below 1 is treated as 1). */

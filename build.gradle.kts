@@ -65,9 +65,13 @@ tasks.register("prepareServerTest") {
         File(d, "server.properties").writeText(
             "online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\nview-distance=4\n" +
             "simulation-distance=4\nspawn-monsters=false\nspawn-animals=false\ngenerate-structures=false\n" +
-            "level-name=world\nmax-tick-time=-1\n")
+            "level-name=world\nmax-tick-time=-1\nserver-port=25846\n")
         File(d, "world").deleteRecursively()
         File(d, "config").deleteRecursively()
+        if (project.hasProperty("petsOff")) {
+            File(d, "config").mkdirs()
+            File(d, "config/lumencosmetics.json").writeText("{\"pets\":false}\n")
+        }
     }
 }
 tasks.matching { it.name == "runServerTest" }.configureEach { dependsOn("prepareServerTest") }

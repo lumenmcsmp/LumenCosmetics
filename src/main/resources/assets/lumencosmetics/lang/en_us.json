@@ -71,5 +71,22 @@
   "lumencosmetics.pet.summoned": "%s is now following you.",
   "lumencosmetics.pet.dismissed": "Pet dismissed.",
   "lumencosmetics.pet.denied": "You can't have a pet.",
-  "lumencosmetics.pet.unknown": "That pet skin is not available."
+  "lumencosmetics.pet.unknown": "That pet skin is not available.",
+  "lumencosmetics.hat.nothing": "Hold an item to wear it as a hat.",
+  "lumencosmetics.hat.bound": "Your hat is cursed with binding.",
+  "lumencosmetics.hat.blocked": "You can't wear that as a hat.",
+  "lumencosmetics.hat.none": "You aren't wearing a hat.",
+  "lumencosmetics.hat.worn": "Enjoy your new hat!",
+  "lumencosmetics.hat.removed": "Hat removed.",
+  "lumencosmetics.particles.disabled": "Particle effect disabled.",
+  "lumencosmetics.particles.reloaded": "Particles reloaded (%s).",
+  "lumencosmetics.particles.reload_errors": "Reloaded with errors, see the server log.",
+  "lumencosmetics.particles.list": "Particles (%s): %s",
+  "lumencosmetics.particles.unknown": "Unknown particle '%s'.",
+  "lumencosmetics.particles.denied": "You don't have access to '%s'.",
+  "lumencosmetics.particles.set": "Particle set to %s.",
+  "lumencosmetics.options.anchor.top_left": "top left",
+  "lumencosmetics.options.anchor.top_right": "top right",
+  "lumencosmetics.options.anchor.bottom_left": "bottom left",
+  "lumencosmetics.options.anchor.bottom_right": "bottom right"
 }

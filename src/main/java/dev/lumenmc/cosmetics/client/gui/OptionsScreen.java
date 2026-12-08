@@ -30,7 +30,7 @@ public final class OptionsScreen {
                 .toggle(t("show_list"), () -> c.showTypingList, v -> c.showTypingList = v, true).tooltip(t("show_list_tip"))
                 .choice(t("list_anchor"), List.of(Anchor.TOP_LEFT, Anchor.TOP_RIGHT, Anchor.BOTTOM_LEFT, Anchor.BOTTOM_RIGHT),
                         () -> Anchor.valueOf(c.listAnchor), v -> c.listAnchor = v.name(), Anchor.TOP_RIGHT,
-                        a -> Component.literal(a.name().toLowerCase().replace('_', ' ')))
+                        a -> t("anchor." + a.name().toLowerCase(java.util.Locale.ROOT)))
                 .toggle(t("show_bubble"), () -> c.showBubble, v -> c.showBubble = v, true).tooltip(t("show_bubble_tip"))
                 .slider(t("bubble_scale"), SliderMapping.linear(0.5, 2.0, 0.1), () -> c.bubbleScale, v -> c.bubbleScale = v, 1.0,
                         v -> Component.literal(String.format("%.1fx", v)))

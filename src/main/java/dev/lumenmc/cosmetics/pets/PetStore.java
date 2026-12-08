@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import dev.lumenmc.cosmetics.LumenCosmetics;
+import dev.lumenmc.cosmetics.config.BrokenFiles;
 import dev.lumenmc.cosmetics.config.LumenCosmeticsConfig;
 
 import java.io.IOException;
@@ -44,13 +45,18 @@ public final class PetStore {
             if (raw == null) return;
             raw.forEach((k, v) -> {
                 try {
-                    if (v != null) data.put(UUID.fromString(k), new ArrayList<>(v));
-                } catch (IllegalArgumentException ignored) {
-                    // bad uuid key: skip the entry
+                    if (v == null) return;
+                    List<PetChoice> pets = new ArrayList<>(v);
+                    pets.removeIf(java.util.Objects::isNull);
+                    data.put(UUID.fromString(k), pets);
+                } catch (IllegalArgumentException e) {
+                    LumenCosmetics.LOGGER.warn("Skipping bad uuid in {}", file);
+                    BrokenFiles.preserve(file);
                 }
             });
         } catch (IOException | RuntimeException e) {
             LumenCosmetics.LOGGER.error("Could not read pet selections", e);
+            BrokenFiles.preserve(file);
         }
     }
 

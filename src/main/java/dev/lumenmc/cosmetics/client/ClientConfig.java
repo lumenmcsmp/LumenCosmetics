@@ -15,6 +15,7 @@ import java.util.List;
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ClientConfig instance = new ClientConfig();
+    private static final java.util.Set<String> ANCHORS = java.util.Set.of("TOP_LEFT", "TOP_RIGHT", "BOTTOM_LEFT", "BOTTOM_RIGHT");
 
     // Typing
     public boolean sendTyping = true;
@@ -44,30 +45,42 @@ public final class ClientConfig {
 
     public static void load() {
         LumenCosmetics.migrateConfig();
+        load(file());
+    }
+
+    /** A broken file is left untouched (defaults apply for this session), so the user can fix it. */
+    public static void load(Path file) {
         try {
-            if (Files.exists(file())) {
-                ClientConfig read = GSON.fromJson(Files.readString(file()), ClientConfig.class);
+            if (Files.exists(file)) {
+                ClientConfig read = GSON.fromJson(Files.readString(file), ClientConfig.class);
                 if (read != null) instance = read;
             }
         } catch (IOException | RuntimeException e) {
-            LumenCosmetics.LOGGER.error("Could not read {}, using defaults", file(), e);
+            LumenCosmetics.LOGGER.error("Could not read {}, using defaults", file, e);
+            instance.clamp();
+            return;
         }
         instance.clamp();
-        save();
+        save(file);
     }
 
     public void clamp() {
         if (favorites == null) favorites = new ArrayList<>();
         if (lastPreset == null) lastPreset = "";
-        if (listAnchor == null) listAnchor = "TOP_RIGHT";
-        bubbleScale = Math.max(0.5, Math.min(2.0, bubbleScale));
+        // the options screen does Anchor.valueOf(listAnchor): anything else would crash it
+        if (listAnchor == null || !ANCHORS.contains(listAnchor)) listAnchor = "TOP_RIGHT";
+        bubbleScale = Double.isNaN(bubbleScale) ? 1.0 : Math.max(0.5, Math.min(2.0, bubbleScale));
     }
 
     public static void save() {
+        save(file());
+    }
+
+    private static void save(Path file) {
         try {
-            Files.writeString(file(), GSON.toJson(instance));
+            Files.writeString(file, GSON.toJson(instance));
         } catch (IOException e) {
-            LumenCosmetics.LOGGER.error("Could not save {}", file(), e);
+            LumenCosmetics.LOGGER.error("Could not save {}", file, e);
         }
     }
 }

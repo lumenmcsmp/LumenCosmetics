@@ -94,7 +94,7 @@ public final class LumenCosmeticsScreen extends LumenScreen {
         }).bounds(l.left() + l.width() - 90, top, 90, bh).build());
         ListView.Config<Entry> cfg = new ListView.Config<>();
         cfg.title = e -> Component.literal(e.name());
-        cfg.subtitle = e -> Component.literal(e.id().equals(ClientState.selected()) ? e.id() + "  -  active" : e.id());
+        cfg.subtitle = e -> Component.literal(e.id().equals(ClientState.selected()) ? e.id() + "  -  " + t("active").getString() : e.id());
         cfg.idOf = Entry::id;
         cfg.onActivate = this::select;
         cfg.onChanged = this::refreshItems;

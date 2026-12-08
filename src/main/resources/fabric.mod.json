@@ -3,7 +3,7 @@
   "id": "lumencosmetics",
   "version": "${version}",
   "name": "Lumen Cosmetics",
-  "description": "Server-side cosmetics: custom particle trails, a /hat command and a chat typing indicator.\n\nReport issues to: https://github.com/lumenmcsmp/LumenCosmetics/issues",
+  "description": "Server-side cosmetics: custom particle trails, a /hat command, decorative pets and a chat typing indicator.\n\nReport issues to: https://github.com/lumenmcsmp/LumenCosmetics/issues",
   "authors": ["LumenMC"],
   "contact": {
     "homepage": "https://github.com/lumenmcsmp/LumenCosmetics",

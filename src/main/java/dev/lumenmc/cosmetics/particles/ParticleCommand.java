@@ -28,7 +28,7 @@ public final class ParticleCommand {
                     var player = ctx.getSource().getPlayerOrException();
                     ParticleStore.set(player.getUUID(), null);
                     CatalogService.send(player);
-                    ctx.getSource().sendSuccess(() -> Component.literal("Particle effect disabled."), false);
+                    ctx.getSource().sendSuccess(() -> Component.translatableWithFallback("lumencosmetics.particles.disabled", "Particle effect disabled."), false);
                     return 1;
                 }))
                 .then(Commands.literal("reload")
@@ -36,9 +36,8 @@ public final class ParticleCommand {
                         .executes(ctx -> {
                             boolean ok = ParticleManager.load();
                             CatalogService.sendAll(ctx.getSource().getServer());
-                            if (ok) ctx.getSource().sendSuccess(() -> Component.literal("Particles reloaded ("
-                                    + ParticleManager.particles().size() + ")."), false);
-                            else ctx.getSource().sendFailure(Component.literal("Reloaded with errors, see the server log."));
+                            if (ok) ctx.getSource().sendSuccess(() -> Component.translatableWithFallback("lumencosmetics.particles.reloaded", "Particles reloaded (%s).", ParticleManager.particles().size()), false);
+                            else ctx.getSource().sendFailure(Component.translatableWithFallback("lumencosmetics.particles.reload_errors", "Reloaded with errors, see the server log."));
                             return ParticleManager.particles().size();
                         })));
         dispatcher.register(Commands.literal("mp").requires(s -> Permissions.check(s, "cosmetics.particles", true))
@@ -51,23 +50,23 @@ public final class ParticleCommand {
 
     private static int list(CommandSourceStack src) {
         var all = ParticleManager.particles();
-        src.sendSuccess(() -> Component.literal("Particles (" + all.size() + "): " + String.join(", ", all.keySet())), false);
+        src.sendSuccess(() -> Component.translatableWithFallback("lumencosmetics.particles.list", "Particles (%s): %s", all.size(), String.join(", ", all.keySet())), false);
         return all.size();
     }
 
     private static int set(CommandSourceStack src, String id) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         MagicParticle p = ParticleManager.particles().get(id);
         if (p == null) {
-            src.sendFailure(Component.literal("Unknown particle '" + id + "'."));
+            src.sendFailure(Component.translatableWithFallback("lumencosmetics.particles.unknown", "Unknown particle '%s'.", id));
             return 0;
         }
         if (!allowed(src, id)) {
-            src.sendFailure(Component.literal("You don't have access to '" + p.name() + "'."));
+            src.sendFailure(Component.translatableWithFallback("lumencosmetics.particles.denied", "You don't have access to '%s'.", p.name()));
             return 0;
         }
         ParticleStore.set(src.getPlayerOrException().getUUID(), id);
         CatalogService.send(src.getPlayerOrException());
-        src.sendSuccess(() -> Component.literal("Particle set to " + p.name() + "."), false);
+        src.sendSuccess(() -> Component.translatableWithFallback("lumencosmetics.particles.set", "Particle set to %s.", p.name()), false);
         return 1;
     }
 }
