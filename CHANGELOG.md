@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+- Renamed from Cosmetics to Lumen Cosmetics: mod id `lumencosmetics`, package `dev.lumenmc.cosmetics`, jar `lumencosmetics-<ver>+26.3.jar`. Now needs LumenUI 0.3.0+ (optional, client only).
+- Config migrates automatically: `config/cosmetics.json`, `config/cosmetics-client.json` and the `config/cosmetics/` folder (presets and per-player particle selections) are copied once to the `lumencosmetics*` names. Old files are kept.
+- Permission nodes are unchanged (`cosmetics.hat`, `cosmetics.particles`, ...).
+- Network channels moved to the `lumencosmetics` namespace: client and server must both be 0.3.0; older clients stay inactive.
+- Saved positions of the inventory hat button (LumenUI screen buttons) reset once.
+
 ## 0.2.2
 - Network channel ids now end in `_v2`. Clients on an older jar no longer share a channel with the server, so the mod stays inactive for them instead of causing a decode error. Client and server must both be 0.2.2.
 

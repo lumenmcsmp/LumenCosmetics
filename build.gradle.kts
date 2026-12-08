@@ -3,9 +3,9 @@ plugins {
     `maven-publish`
 }
 
-group = "dev.leivur"
+group = "dev.lumenmc"
 version = "${property("mod.version")}+${property("deps.minecraft")}"
-base.archivesName = "cosmetics"
+base.archivesName = "lumencosmetics"
 
 repositories {
     mavenCentral()
@@ -21,9 +21,9 @@ dependencies {
     implementation("me.lucko:fabric-permissions-api:0.7.2")
     include("me.lucko:fabric-permissions-api:0.7.2")
     compileOnly("com.terraformersmc:modmenu:${property("deps.modmenu")}")
-    // LeivurUI: shared GUI library (client only). Release jar in libs/, not committed; see README.
-    compileOnly(files("libs/leivurui-${property("deps.leivurui")}+${property("deps.minecraft")}.jar"))
-    localRuntime(files("libs/leivurui-${property("deps.leivurui")}+${property("deps.minecraft")}.jar"))
+    // LumenUI: shared GUI library (client only). Release jar in libs/, not committed; see README.
+    compileOnly(files("libs/lumenui-${property("deps.lumenui")}+${property("deps.minecraft")}.jar"))
+    localRuntime(files("libs/lumenui-${property("deps.lumenui")}+${property("deps.minecraft")}.jar"))
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

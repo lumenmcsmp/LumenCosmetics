@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "cosmetics",
+  "id": "lumencosmetics",
   "version": "${version}",
-  "name": "Cosmetics",
+  "name": "Lumen Cosmetics",
   "description": "Server-side cosmetics: custom particle trails, a /hat command and a chat typing indicator.\n\nReport issues to: https://github.com/lumenmcsmp/Cosmetics/issues",
   "authors": ["LumenMC"],
   "contact": {
@@ -13,12 +13,12 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["dev.leivur.cosmetics.Cosmetics"],
-    "client": ["dev.leivur.cosmetics.client.CosmeticsClient"],
-    "modmenu": ["dev.leivur.cosmetics.client.ModMenuIntegration"]
+    "main": ["dev.lumenmc.cosmetics.Cosmetics"],
+    "client": ["dev.lumenmc.cosmetics.client.LumenCosmeticsClient"],
+    "modmenu": ["dev.lumenmc.cosmetics.client.ModMenuIntegration"]
   },
-  "icon": "assets/cosmetics/icon.png",
-  "mixins": ["cosmetics.mixins.json"],
+  "icon": "assets/lumencosmetics/icon.png",
+  "mixins": ["lumencosmetics.mixins.json"],
   "depends": {
     "fabricloader": ">=0.19.3",
     "minecraft": "~26.3-",
@@ -26,7 +26,7 @@
     "fabric-api": "*"
   },
   "recommends": {
-    "leivurui": ">=0.2.0"
+    "lumenui": ">=0.3.0"
   },
   "suggests": {
     "modmenu": "*"

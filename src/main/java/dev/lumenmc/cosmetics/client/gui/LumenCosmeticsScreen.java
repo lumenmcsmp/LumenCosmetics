@@ -1,0 +1,195 @@
+package dev.lumenmc.cosmetics.client.gui;
+
+import dev.lumenmc.cosmetics.client.ClientConfig;
+import dev.lumenmc.cosmetics.client.ClientState;
+import dev.lumenmc.cosmetics.client.HatActions;
+import dev.lumenmc.cosmetics.client.PresetList;
+import dev.lumenmc.cosmetics.net.CatalogPayload.Entry;
+import dev.lumenmc.ui.feedback.Toasts;
+import dev.lumenmc.ui.layout.Rect;
+import dev.lumenmc.ui.layout.Row;
+import dev.lumenmc.ui.layout.UiLayout;
+import dev.lumenmc.ui.logic.ListModel;
+import dev.lumenmc.ui.logic.Paginator;
+import dev.lumenmc.ui.logic.Scroller;
+import dev.lumenmc.ui.screen.LumenScreen;
+import dev.lumenmc.ui.widget.ListView;
+import dev.lumenmc.ui.widget.SearchBox;
+import dev.lumenmc.ui.widget.TabBar;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.HashSet;
+import java.util.List;
+
+/** One screen for everything: Particles, Hat and Chat tabs. Opened with a key or the inventory. Built with LumenUI. */
+public final class LumenCosmeticsScreen extends LumenScreen {
+    private static int lastTab;
+    private static String lastQuery = "";
+
+    private final Scroller scroller = new Scroller();
+    private final Paginator pager = new Paginator();
+    private final ListModel<Entry> model = new ListModel<>(e -> e.name() + " " + e.id());
+    private int tab = lastTab;
+    private ListView<Entry> view;
+    private String shownSelected = ClientState.selected();
+    private int shownCount = ClientState.presets().size();
+
+    public LumenCosmeticsScreen(net.minecraft.client.gui.screens.Screen parent) {
+        super(Component.translatable("lumencosmetics.screen.title"), parent);
+    }
+
+    private static Component t(String key, Object... args) {
+        return Component.translatable("lumencosmetics.screen." + key, args);
+    }
+
+    @Override
+    protected void init() {
+        UiLayout l = layout();
+        int bh = theme().buttonHeight();
+        int gap = theme().gap();
+        int tabsY = TITLE_Y + font.lineHeight + 6;
+        addRenderableWidget(new TabBar(l.left(), tabsY, l.width(), bh,
+                List.of(t("tab.particles"), t("tab.hat"), t("tab.chat")), tab, i -> {
+                    tab = i;
+                    lastTab = i;
+                    rebuildWidgets();
+                }));
+        int top = tabsY + bh + gap + 2;
+        int footerY = l.footerY();
+        List<Rect> foot = Row.weighted(new Rect(l.left(), footerY, l.width(), bh), gap, new int[]{1, 1});
+        addRenderableWidget(Button.builder(t("options"), b -> open(OptionsScreen.create(this)))
+                .bounds(foot.get(0).x(), foot.get(0).y(), foot.get(0).w(), bh).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
+                .bounds(foot.get(1).x(), foot.get(1).y(), foot.get(1).w(), bh).build());
+        switch (tab) {
+            case 0 -> initParticles(l, top, footerY - bh - gap - 2, bh, gap);
+            case 1 -> initHat(l, top, bh, gap);
+            default -> initChat(l, top, bh, gap);
+        }
+    }
+
+    // ---- Particles -----------------------------------------------------------------------------------------------
+
+    private void initParticles(UiLayout l, int top, int bottom, int bh, int gap) {
+        if (!ClientState.hasCatalog()) return;
+        addRenderableWidget(new SearchBox(font, l.left(), top, l.width() - 90 - gap, bh, t("search"), lastQuery, v -> {
+            lastQuery = v;
+            pager.setPage(0);
+            scroller.scrollTo(0);
+            refreshItems();
+        }));
+        addRenderableWidget(Button.builder(t("disable"), b -> {
+            send("particles disable");
+            ClientConfig.get().lastPreset = "";
+            ClientConfig.save();
+        }).bounds(l.left() + l.width() - 90, top, 90, bh).build());
+        ListView.Config<Entry> cfg = new ListView.Config<>();
+        cfg.title = e -> Component.literal(e.name());
+        cfg.subtitle = e -> Component.literal(e.id().equals(ClientState.selected()) ? e.id() + "  -  active" : e.id());
+        cfg.idOf = Entry::id;
+        cfg.onActivate = this::select;
+        cfg.onChanged = this::refreshItems;
+        cfg.actions.add(new ListView.RowAction<>(e -> Component.literal(favorites().contains(e.id()) ? "★" : "☆"), 20,
+                e -> true, e -> {
+                    List<String> fav = ClientConfig.get().favorites;
+                    if (!fav.remove(e.id())) fav.add(e.id());
+                    ClientConfig.save();
+                    refreshItems();
+                }));
+        cfg.actions.add(new ListView.RowAction<>(e -> t(e.id().equals(ClientState.selected()) ? "active" : "use"), 46,
+                e -> !e.id().equals(ClientState.selected()), this::select));
+        int listTop = top + bh + gap;
+        view = addRenderableWidget(new ListView<>(l.left(), listTop, l.width(), Math.max(24, bottom - listTop), 22, false,
+                scroller, pager, model, cfg));
+        refreshItems();
+    }
+
+    private java.util.Set<String> favorites() {
+        return new HashSet<>(ClientConfig.get().favorites);
+    }
+
+    private void refreshItems() {
+        model.setItems(PresetList.view(ClientState.presets(), favorites(), lastQuery));
+        if (view != null) view.refreshRows();
+    }
+
+    private void select(Entry e) {
+        send("particles set \"" + e.id() + "\"");
+        ClientConfig cfg = ClientConfig.get();
+        cfg.lastPreset = e.id();
+        ClientConfig.save();
+        if (cfg.toasts) Toasts.success(t("toast.particle"), Component.literal(e.name()));
+    }
+
+    private void send(String command) {
+        if (minecraft.player != null) minecraft.player.connection.sendCommand(command);
+    }
+
+    // ---- Hat -----------------------------------------------------------------------------------------------------
+
+    private void initHat(UiLayout l, int top, int bh, int gap) {
+        int y = top + 44;
+        List<Rect> cells = Row.weighted(new Rect(l.left(), y, l.width(), bh), gap, new int[]{1, 1});
+        addRenderableWidget(Button.builder(t("hat.wear"), b -> HatActions.wear(minecraft))
+                .bounds(cells.get(0).x(), cells.get(0).y(), cells.get(0).w(), bh).build());
+        addRenderableWidget(Button.builder(t("hat.remove"), b -> HatActions.remove(minecraft))
+                .bounds(cells.get(1).x(), cells.get(1).y(), cells.get(1).w(), bh).build());
+    }
+
+    // ---- Chat ----------------------------------------------------------------------------------------------------
+
+    private void initChat(UiLayout l, int top, int bh, int gap) {
+        ClientConfig c = ClientConfig.get();
+        int y = top;
+        y = toggle(l, y, bh, gap, "chat.send", c.sendTyping, v -> c.sendTyping = v);
+        y = toggle(l, y, bh, gap, "chat.list", c.showTypingList, v -> c.showTypingList = v);
+        toggle(l, y, bh, gap, "chat.bubble", c.showBubble, v -> c.showBubble = v);
+    }
+
+    private int toggle(UiLayout l, int y, int bh, int gap, String key, boolean value, java.util.function.Consumer<Boolean> set) {
+        addRenderableWidget(Button.builder(t(key).copy().append(": ").append(t(value ? "on" : "off")), b -> {
+            set.accept(!value);
+            ClientConfig.save();
+            rebuildWidgets();
+        }).bounds(l.left(), y, l.width(), bh).build());
+        return y + bh + gap;
+    }
+
+    // ---- Drawing / refresh ----------------------------------------------------------------------------------------
+
+    @Override
+    public void tick() {
+        // the server answers /particles set asynchronously: redraw when the catalog or the active preset changes
+        if (!ClientState.selected().equals(shownSelected) || ClientState.presets().size() != shownCount) {
+            shownSelected = ClientState.selected();
+            shownCount = ClientState.presets().size();
+            if (tab == 0) rebuildWidgets();
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
+        super.extractRenderState(g, mouseX, mouseY, partial);
+        UiLayout l = layout();
+        int top = TITLE_Y + font.lineHeight + 6 + theme().buttonHeight() + theme().gap() + 2;
+        int cx = this.width / 2;
+        if (tab == 0 && !ClientState.hasCatalog()) {
+            g.centeredText(font, t("no_catalog"), cx, top + 20, palette().textMuted());
+            g.centeredText(font, t("no_catalog2"), cx, top + 34, palette().textDim());
+        } else if (tab == 0 && ClientState.presets().isEmpty()) {
+            g.centeredText(font, t("empty"), cx, top + 40, palette().textMuted());
+        } else if (tab == 1 && minecraft.player != null) {
+            ItemStack head = minecraft.player.getItemBySlot(EquipmentSlot.HEAD);
+            g.item(head, l.left() + 4, top + 4);
+            g.text(font, head.isEmpty() ? t("hat.none") : head.getHoverName(), l.left() + 28, top + 8, palette().text());
+            if (HatActions.headBound(minecraft)) g.text(font, t("hat.bound"), l.left() + 28, top + 20, palette().warning());
+            g.centeredText(font, t("hat.help"), cx, top + 76, palette().textMuted());
+        } else if (tab == 2) {
+            g.centeredText(font, t("chat.help"), cx, top + 3 * (theme().buttonHeight() + theme().gap()) + 8, palette().textMuted());
+        }
+    }
+}

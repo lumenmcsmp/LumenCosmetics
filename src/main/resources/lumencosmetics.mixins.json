@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "dev.lumenmc.cosmetics.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ServerPlayerMixin"
+  ],
+  "client": [
+    "AbstractContainerScreenAccessor",
+    "ChatScreenAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

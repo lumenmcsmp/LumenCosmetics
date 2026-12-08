@@ -1,6 +1,6 @@
 # Third-party code
 
-Particle module (`dev/leivur/cosmetics/particles`) is derived from MagicParticles, Copyright (c) DrexHD, MIT License.
+Particle module (`dev/lumenmc/cosmetics/particles`) is derived from MagicParticles, Copyright (c) DrexHD, MIT License.
 https://github.com/DrexHD/MagicParticles
 MIT License
 
