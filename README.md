@@ -2,7 +2,7 @@
 
 ![Lumen Cosmetics](docs/thumbnail.png)
 
-**Report issues to:** https://github.com/lumenmcsmp/Cosmetics/issues
+**Report issues to:** https://github.com/lumenmcsmp/LumenCosmetics/issues
 
 Formerly *Cosmetics* (renamed in 0.3.0). Server-side cosmetics for Fabric 26.3 (Java 25): particle trails, `/hat`, and a chat typing indicator. Players need no mod, except to *trigger* the typing indicator.
 
