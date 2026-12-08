@@ -3,12 +3,12 @@
   "id": "cosmetics",
   "version": "${version}",
   "name": "Cosmetics",
-  "description": "Server-side cosmetics: custom particle trails, a /hat command and a chat typing indicator.\n\nReport issues to: https://github.com/LeivurGargiulo/Cosmetics/issues",
-  "authors": ["LeivurGargiulo"],
+  "description": "Server-side cosmetics: custom particle trails, a /hat command and a chat typing indicator.\n\nReport issues to: https://github.com/lumenmcsmp/Cosmetics/issues",
+  "authors": ["LumenMC"],
   "contact": {
-    "homepage": "https://github.com/LeivurGargiulo/Cosmetics",
-    "sources": "https://github.com/LeivurGargiulo/Cosmetics",
-    "issues": "https://github.com/LeivurGargiulo/Cosmetics/issues"
+    "homepage": "https://github.com/lumenmcsmp/Cosmetics",
+    "sources": "https://github.com/lumenmcsmp/Cosmetics",
+    "issues": "https://github.com/lumenmcsmp/Cosmetics/issues"
   },
   "license": "MIT",
   "environment": "*",
