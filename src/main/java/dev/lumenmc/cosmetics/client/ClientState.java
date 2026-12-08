@@ -15,6 +15,7 @@ public final class ClientState {
     private static String selected = "";
     private static boolean catalogSeen;
     private static boolean autoApplied;
+    private static dev.lumenmc.cosmetics.net.PetCatalogPayload pets;
 
     private ClientState() {
     }
@@ -24,6 +25,7 @@ public final class ClientState {
         selected = "";
         catalogSeen = false;
         autoApplied = false;
+        pets = null;
         TYPING.expire(Long.MAX_VALUE);
     }
 
@@ -31,6 +33,15 @@ public final class ClientState {
         presets = List.copyOf(p.presets());
         selected = p.selected();
         catalogSeen = true;
+    }
+
+    public static void setPets(dev.lumenmc.cosmetics.net.PetCatalogPayload p) {
+        pets = p;
+    }
+
+    /** The server's pet catalog, or null when the server has no pets module. */
+    public static dev.lumenmc.cosmetics.net.PetCatalogPayload pets() {
+        return pets;
     }
 
     public static boolean hasCatalog() {

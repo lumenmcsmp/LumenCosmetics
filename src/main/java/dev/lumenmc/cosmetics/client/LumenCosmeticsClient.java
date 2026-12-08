@@ -41,6 +41,8 @@ public class LumenCosmeticsClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(CatalogPayload.TYPE, (payload, ctx) ->
                 ctx.client().execute(() -> onCatalog(ctx.client(), payload)));
+        ClientPlayNetworking.registerGlobalReceiver(dev.lumenmc.cosmetics.net.PetCatalogPayload.TYPE, (payload, ctx) ->
+                ctx.client().execute(() -> ClientState.setPets(payload)));
         ClientPlayNetworking.registerGlobalReceiver(TypingStatePayload.TYPE, (payload, ctx) ->
                 ctx.client().execute(() -> ClientState.setTyping(payload.player(), payload.typing())));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {

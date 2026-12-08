@@ -24,12 +24,15 @@ public class LumenCosmetics implements ModInitializer {
         LumenCosmeticsConfig.load();
         PayloadTypeRegistry.clientboundPlay().register(CatalogPayload.TYPE, CatalogPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(TypingStatePayload.TYPE, TypingStatePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(dev.lumenmc.cosmetics.net.PetCatalogPayload.TYPE, dev.lumenmc.cosmetics.net.PetCatalogPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(dev.lumenmc.cosmetics.net.PetSelectPayload.TYPE, dev.lumenmc.cosmetics.net.PetSelectPayload.CODEC);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             if (LumenCosmeticsConfig.get().particles) CatalogService.send(handler.getPlayer());
         });
         LumenCosmeticsConfig cfg = LumenCosmeticsConfig.get();
         if (cfg.particles) ServerLifecycleEvents.SERVER_STARTING.register(server -> ParticleManager.init());
         if (cfg.typing) TypingService.init();
+        if (cfg.pets) dev.lumenmc.cosmetics.pets.PetService.init();
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, environment) -> {
             if (cfg.hat) HatCommand.register(dispatcher);
             if (cfg.particles) ParticleCommand.register(dispatcher);

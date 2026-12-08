@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "lumencosmetics-gametest",
+  "version": "1.0.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.lumenmc.cosmetics.gametest.ServerTest"]
+  },
+  "depends": {"lumencosmetics": "*"}
+}

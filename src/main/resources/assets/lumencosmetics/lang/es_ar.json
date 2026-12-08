@@ -57,5 +57,19 @@
   "lumencosmetics.ui.hat": "Sombrero",
   "lumencosmetics.ui.you_are_already_wearing_a_hat_it_goes_ba": "Ya tenés un sombrero puesto. Vuelve a tu inventario.",
   "lumencosmetics.ui.replace_hat": "¿Reemplazar el sombrero?",
-  "lumencosmetics.ui.replace": "Reemplazar"
+  "lumencosmetics.ui.replace": "Reemplazar",
+  "lumencosmetics.screen.tab.pets": "Mascotas",
+  "lumencosmetics.screen.pets.name": "Nombre de la mascota (opcional)",
+  "lumencosmetics.screen.pets.summon": "Invocar / Guardar",
+  "lumencosmetics.screen.pets.dismiss": "Despedir",
+  "lumencosmetics.screen.pets.selected": "elegida",
+  "lumencosmetics.screen.pets.none": "ninguna",
+  "lumencosmetics.screen.pets.active": "Afuera ahora: %s (máx. %s)",
+  "lumencosmetics.screen.pets.no_catalog": "Este servidor no tiene mascotas.",
+  "lumencosmetics.screen.pets.empty": "No tenés aspectos de mascota disponibles.",
+  "lumencosmetics.screen.toast.pet": "Mascota invocada",
+  "lumencosmetics.pet.summoned": "%s ahora te sigue.",
+  "lumencosmetics.pet.dismissed": "Mascota despedida.",
+  "lumencosmetics.pet.denied": "No podés tener mascota.",
+  "lumencosmetics.pet.unknown": "Ese aspecto de mascota no está disponible."
 }

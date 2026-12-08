@@ -10,6 +10,7 @@ Formerly *Cosmetics* (renamed in 0.3.0). Server-side cosmetics for Fabric 26.3 (
 |---|---|---|
 | `particles` | `/particles [list\|set <id>\|disable\|reload]` (alias `/mp`). JSON presets in `config/lumencosmetics/particles/` | `particles` |
 | `hat` | `/hat` wears the held item, `/hat remove` takes it off (alias `/head`). Respects Curse of Binding | `hat` |
+| `pets` | A decorative pet (vanilla mob or display entity, no AI/damage/collision) that floats behind you. Pick the look in the client screen (Pets tab) | `pets` |
 | `typing` | Shows ✎ next to a player's name in the tab list and above their head while they type in chat | `typing` |
 
 Settings: `config/cosmetics.json`. Permissions use fabric-permissions-api (LuckPerms etc.):
@@ -18,9 +19,19 @@ Settings: `config/cosmetics.json`. Permissions use fabric-permissions-api (LuckP
 
 **Typing indicator:** a vanilla client sends nothing while you type, so the same jar must be installed on the client of whoever types. Everyone else sees the marker without installing anything.
 
+## Pets (0.4.0)
+Each pet is a plain vanilla entity tagged `lumencosmetics_pet`, driven only by the server, so vanilla clients see it without errors. It is never saved: it is removed on disconnect/stop and any leftover found on load is refused.
+
+- `config/lumencosmetics/pets.json`: list of looks `{ "id", "name", "entity", "nbt", "scale" }`. `entity` must be a Mob, display entity or armor stand (bosses are blocked); `nbt` is optional SNBT (e.g. `{Variant:2}` for a parrot, an `item` for `minecraft:item_display`); `scale` resizes living mobs (max 4).
+- `lumencosmetics.json`: `pets`, `maxPetsPerPlayer` (1), `defaultPetSkin` (for players who never chose, e.g. without the client mod), `petFollowDistance` (2.0).
+- Per-player choice: `config/lumencosmetics/pet-selection.json`.
+- Permissions: `cosmetics.pet`, `cosmetics.pet.skin.<id>` (both default allowed).
+- No chat command on purpose: choose in the client screen.
+- Limitation: mobs keep their vanilla hitbox (it can block clicks on the pet's tile); use the `item_display` look for something with no hitbox.
+
 ## Client (optional, 0.2.0+)
 The same jar has a client side. Install it (plus [LumenUI](https://github.com/lumenmcsmp/LumenUI) 0.3.0 or newer for the screens; Mod Menu optional) to get:
-- **Lumen Cosmetics screen** (`J`): tabs Particles, Hat and Chat. The particle picker has search, favorites (★), and shows only the presets the server lets you use. It needs a server running Lumen Cosmetics 0.3.0+.
+- **Lumen Cosmetics screen** (`J`): tabs Particles, Hat, Pets and Chat. The particle picker has search, favorites (★), and shows only the presets the server lets you use. It needs a server running Lumen Cosmetics 0.4.0+.
 - **Hat**: key `H` (wear the held item) and a button next to the inventory. The server still decides what is allowed.
 - **Typing**: tells the server when you type (empty text and /commands are ignored), shows a "who is typing" list in a screen corner and a ✎ bubble above players who are typing.
 - **Options** in Mod Menu (or the screen's Options button): typing, particles, hat and interface settings. Saved in `config/lumencosmetics-client.json`.

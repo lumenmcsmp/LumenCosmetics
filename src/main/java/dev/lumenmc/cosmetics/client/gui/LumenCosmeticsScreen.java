@@ -18,6 +18,10 @@ import dev.lumenmc.ui.widget.SearchBox;
 import dev.lumenmc.ui.widget.TabBar;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import dev.lumenmc.cosmetics.client.PetActions;
+import dev.lumenmc.cosmetics.net.PetCatalogPayload;
+import dev.lumenmc.cosmetics.pets.PetLogic;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -53,7 +57,7 @@ public final class LumenCosmeticsScreen extends LumenScreen {
         int gap = theme().gap();
         int tabsY = TITLE_Y + font.lineHeight + 6;
         addRenderableWidget(new TabBar(l.left(), tabsY, l.width(), bh,
-                List.of(t("tab.particles"), t("tab.hat"), t("tab.chat")), tab, i -> {
+                List.of(t("tab.particles"), t("tab.hat"), t("tab.pets"), t("tab.chat")), tab, i -> {
                     tab = i;
                     lastTab = i;
                     rebuildWidgets();
@@ -68,6 +72,7 @@ public final class LumenCosmeticsScreen extends LumenScreen {
         switch (tab) {
             case 0 -> initParticles(l, top, footerY - bh - gap - 2, bh, gap);
             case 1 -> initHat(l, top, bh, gap);
+            case 2 -> initPets(l, top, footerY - bh - gap - 2, bh, gap);
             default -> initChat(l, top, bh, gap);
         }
     }
@@ -140,6 +145,57 @@ public final class LumenCosmeticsScreen extends LumenScreen {
                 .bounds(cells.get(1).x(), cells.get(1).y(), cells.get(1).w(), bh).build());
     }
 
+    // ---- Pets ----------------------------------------------------------------------------------------------------------------
+
+    private static String petSkin = "";
+    private static String petName = "";
+    private final Scroller petScroller = new Scroller();
+    private final Paginator petPager = new Paginator();
+    private final ListModel<PetCatalogPayload.Skin> petModel = new ListModel<>(e -> e.name() + " " + e.id());
+    private String shownPets = petsKey();
+
+    private static String petsKey() {
+        PetCatalogPayload c = ClientState.pets();
+        return c == null ? "" : c.skins().size() + ":" + c.active();
+    }
+
+    private void initPets(UiLayout l, int top, int bottom, int bh, int gap) {
+        PetCatalogPayload cat = ClientState.pets();
+        if (cat == null || cat.skins().isEmpty()) return;
+        if (petSkin.isEmpty() || cat.skins().stream().noneMatch(s -> s.id().equals(petSkin))) petSkin = cat.skins().get(0).id();
+        EditBox name = new EditBox(font, l.left(), top, l.width(), bh, t("pets.name"));
+        name.setMaxLength(PetLogic.MAX_NAME);
+        name.setHint(t("pets.name"));
+        name.setValue(petName);
+        name.setResponder(v -> petName = v);
+        addRenderableWidget(name);
+        int btnY = top + bh + gap;
+        List<Rect> cells = Row.weighted(new Rect(l.left(), btnY, l.width(), bh), gap, new int[]{1, 1});
+        addRenderableWidget(Button.builder(t("pets.summon"), b -> {
+            PetActions.summon(petSkin, petName);
+            if (ClientConfig.get().toasts) Toasts.success(t("toast.pet"), Component.literal(skinName(cat, petSkin)));
+        }).bounds(cells.get(0).x(), cells.get(0).y(), cells.get(0).w(), bh).build());
+        addRenderableWidget(Button.builder(t("pets.dismiss"), b -> PetActions.dismiss())
+                .bounds(cells.get(1).x(), cells.get(1).y(), cells.get(1).w(), bh).build());
+        ListView.Config<PetCatalogPayload.Skin> cfg = new ListView.Config<>();
+        cfg.title = e -> Component.literal(e.name());
+        cfg.subtitle = e -> Component.literal(e.id().equals(petSkin) ? e.entity() + "  -  " + t("pets.selected").getString() : e.entity());
+        cfg.idOf = PetCatalogPayload.Skin::id;
+        cfg.onActivate = e -> {
+            petSkin = e.id();
+            rebuildWidgets();
+        };
+        cfg.onChanged = () -> { };
+        int listTop = btnY + bh + gap;
+        petModel.setItems(cat.skins());
+        addRenderableWidget(new ListView<>(l.left(), listTop, l.width(), Math.max(24, bottom - listTop - 12), 22, false,
+                petScroller, petPager, petModel, cfg));
+    }
+
+    private static String skinName(PetCatalogPayload cat, String id) {
+        return cat.skins().stream().filter(s -> s.id().equals(id)).map(PetCatalogPayload.Skin::name).findFirst().orElse(id);
+    }
+
     // ---- Chat ----------------------------------------------------------------------------------------------------
 
     private void initChat(UiLayout l, int top, int bh, int gap) {
@@ -169,6 +225,10 @@ public final class LumenCosmeticsScreen extends LumenScreen {
             shownCount = ClientState.presets().size();
             if (tab == 0) rebuildWidgets();
         }
+        if (!petsKey().equals(shownPets)) {
+            shownPets = petsKey();
+            if (tab == 2) rebuildWidgets();
+        }
     }
 
     @Override
@@ -189,6 +249,17 @@ public final class LumenCosmeticsScreen extends LumenScreen {
             if (HatActions.headBound(minecraft)) g.text(font, t("hat.bound"), l.left() + 28, top + 20, palette().warning());
             g.centeredText(font, t("hat.help"), cx, top + 76, palette().textMuted());
         } else if (tab == 2) {
+            PetCatalogPayload cat = ClientState.pets();
+            if (cat == null) {
+                g.centeredText(font, t("pets.no_catalog"), cx, top + 20, palette().textMuted());
+            } else if (cat.skins().isEmpty()) {
+                g.centeredText(font, t("pets.empty"), cx, top + 20, palette().textMuted());
+            } else {
+                String active = cat.active().isEmpty() ? t("pets.none").getString()
+                        : String.join(", ", cat.active().stream().map(a -> a.name().isEmpty() ? skinName(cat, a.skin()) : a.name() + " (" + skinName(cat, a.skin()) + ")").toList());
+                g.centeredText(font, t("pets.active", active, cat.max()), cx, layout().footerY() - theme().buttonHeight() - theme().gap() - 12, palette().textMuted());
+            }
+        } else if (tab == 3) {
             g.centeredText(font, t("chat.help"), cx, top + 3 * (theme().buttonHeight() + theme().gap()) + 8, palette().textMuted());
         }
     }

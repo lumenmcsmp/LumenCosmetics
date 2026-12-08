@@ -19,6 +19,14 @@ public final class LumenCosmeticsConfig {
     public boolean hat = true;
     public boolean particles = true;
     public boolean typing = true;
+    public boolean pets = true;
+
+    /** Pets one player may have out at once (summoning another replaces the oldest). */
+    public int maxPetsPerPlayer = 1;
+    /** Skin id (from pets.json) given to players who never chose, e.g. those without the client mod. "" = none. */
+    public String defaultPetSkin = "";
+    /** Blocks behind the owner where pets float. */
+    public double petFollowDistance = 2.0;
 
     /** Item ids nobody may wear with /hat (e.g. "minecraft:tnt"), unless they have cosmetics.hat.prevent.bypass. */
     public List<String> hatBlockedItems = new ArrayList<>();

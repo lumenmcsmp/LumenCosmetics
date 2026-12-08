@@ -13,7 +13,7 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["dev.lumenmc.cosmetics.Cosmetics"],
+    "main": ["dev.lumenmc.cosmetics.LumenCosmetics"],
     "client": ["dev.lumenmc.cosmetics.client.LumenCosmeticsClient"],
     "modmenu": ["dev.lumenmc.cosmetics.client.ModMenuIntegration"]
   },

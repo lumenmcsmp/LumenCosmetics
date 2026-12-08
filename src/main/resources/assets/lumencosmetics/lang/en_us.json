@@ -57,5 +57,19 @@
   "lumencosmetics.ui.hat": "Hat",
   "lumencosmetics.ui.you_are_already_wearing_a_hat_it_goes_ba": "You are already wearing a hat. It goes back to your inventory.",
   "lumencosmetics.ui.replace_hat": "Replace hat?",
-  "lumencosmetics.ui.replace": "Replace"
+  "lumencosmetics.ui.replace": "Replace",
+  "lumencosmetics.screen.tab.pets": "Pets",
+  "lumencosmetics.screen.pets.name": "Pet name (optional)",
+  "lumencosmetics.screen.pets.summon": "Summon / Save",
+  "lumencosmetics.screen.pets.dismiss": "Dismiss",
+  "lumencosmetics.screen.pets.selected": "selected",
+  "lumencosmetics.screen.pets.none": "none",
+  "lumencosmetics.screen.pets.active": "Out now: %s (max %s)",
+  "lumencosmetics.screen.pets.no_catalog": "This server has no pets.",
+  "lumencosmetics.screen.pets.empty": "No pet skins available for you.",
+  "lumencosmetics.screen.toast.pet": "Pet summoned",
+  "lumencosmetics.pet.summoned": "%s is now following you.",
+  "lumencosmetics.pet.dismissed": "Pet dismissed.",
+  "lumencosmetics.pet.denied": "You can't have a pet.",
+  "lumencosmetics.pet.unknown": "That pet skin is not available."
 }
