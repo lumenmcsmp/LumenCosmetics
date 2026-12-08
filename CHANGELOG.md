@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1
+- Keybinds are now unbound by default; assign them in Controls.
+
 ## 0.4.0
 - New: decorative pets. One vanilla entity (cat, fox, parrot, slime, allay, an item display, ...) floats about 2 blocks behind you, smoothed, and teleports with you across distance and dimensions. No AI, no damage, no collision pushing, invulnerable, silent, never saved to the world; removed when you disconnect. Players without the mod see a normal vanilla mob.
 - New "Pets" tab in the Cosmetics screen (key J): pick a look, optional name, Summon / Save or Dismiss. The choice is stored per player in `config/lumencosmetics/pet-selection.json`.

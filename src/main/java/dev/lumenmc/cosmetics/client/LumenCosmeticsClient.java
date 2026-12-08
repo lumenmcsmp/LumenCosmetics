@@ -35,9 +35,9 @@ public class LumenCosmeticsClient implements ClientModInitializer {
         ClientConfig.load();
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(LumenCosmetics.ID, "main"));
         openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lumencosmetics.open",
-                InputConstants.Type.KEYBOARD, InputConstants.KEY_J, category));
+                InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
         hatKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lumencosmetics.hat",
-                InputConstants.Type.KEYBOARD, InputConstants.KEY_H, category));
+                InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
 
         ClientPlayNetworking.registerGlobalReceiver(CatalogPayload.TYPE, (payload, ctx) ->
                 ctx.client().execute(() -> onCatalog(ctx.client(), payload)));

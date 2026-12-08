@@ -31,8 +31,8 @@ Each pet is a plain vanilla entity tagged `lumencosmetics_pet`, driven only by t
 
 ## Client (optional, 0.2.0+)
 The same jar has a client side. Install it (plus [LumenUI](https://github.com/lumenmcsmp/LumenUI) 0.3.0 or newer for the screens; Mod Menu optional) to get:
-- **Lumen Cosmetics screen** (`J`): tabs Particles, Hat, Pets and Chat. The particle picker has search, favorites (★), and shows only the presets the server lets you use. It needs a server running Lumen Cosmetics 0.4.0+.
-- **Hat**: key `H` (wear the held item) and a button next to the inventory. The server still decides what is allowed.
+- **Lumen Cosmetics screen** (key unbound by default; assign it in Controls): tabs Particles, Hat, Pets and Chat. The particle picker has search, favorites (★), and shows only the presets the server lets you use. It needs a server running Lumen Cosmetics 0.4.0+.
+- **Hat**: a key (wear the held item; unbound by default, assign it in Controls) and a button next to the inventory. The server still decides what is allowed.
 - **Typing**: tells the server when you type (empty text and /commands are ignored), shows a "who is typing" list in a screen corner and a ✎ bubble above players who are typing.
 - **Options** in Mod Menu (or the screen's Options button): typing, particles, hat and interface settings. Saved in `config/lumencosmetics-client.json`.
 
