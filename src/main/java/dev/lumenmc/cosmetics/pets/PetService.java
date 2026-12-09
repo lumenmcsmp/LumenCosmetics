@@ -78,7 +78,9 @@ public final class PetService {
         ServerTickEvents.END_SERVER_TICK.register(PetService::tick);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendCatalog(handler.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            clear(handler.getPlayer().getUUID());
+            // the disconnect event runs on the network thread; entities may only be removed on the server thread
+            UUID owner = handler.getPlayer().getUUID();
+            server.execute(() -> clear(owner));
             LAST_REQUEST.remove(handler.getPlayer().getUUID());
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> clearAll());

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.4
+- Fix: a pet owner disconnecting removed the pets from the network thread (C2ME logged an "Async entity unload" error and the pets could stay behind). They are now removed on the server thread.
+
 ## 0.4.3
 - Pets behave like vanilla pets: they stand still while you are 2-3 blocks away, walk toward you at a capped speed, face where they go and look at you at rest. Turning the camera no longer makes them orbit. Walkers stay on the ground (one block step-up, falling); parrot, bee, allay and the star float. They teleport to a safe spot when more than 12 blocks away or stuck for 3 s, and travel beside you while you fly or glide. Still no AI, damage or pushing.
 - `petFollowDistance` is now the distance at which a pet stops.
