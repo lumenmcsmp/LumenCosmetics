@@ -33,6 +33,9 @@ import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
 
 /** Headless server test (gradle runServerTest): every default pet skin spawns as a vanilla, inert, tagged entity; strays are purged. */
 public class ServerTest implements ModInitializer {
@@ -78,6 +81,7 @@ public class ServerTest implements ModInitializer {
             } else {
                 check(stray.isRemoved() || level0.getEntity(stray.getId()) == null, "stray tagged entity never loaded");
                 behaviourCheck(server.overworld());
+                follow(server.overworld());
                 hat(server);
                 presets();
                 owners(server);
@@ -155,6 +159,57 @@ public class ServerTest implements ModInitializer {
         check(rider.getVehicle() == null && boat.getPassengers().isEmpty(), "boat does not grab a pet");
         check(!rider.canBeHitByProjectile(), "projectiles go through pets");
         check(rider.isIgnoringBlockTriggers(), "pets do not hold pressure plates or tripwires");
+    }
+
+    /** Drives PetService.step by hand on a flat strip at z=12 (floor top y=-60). */
+    private void follow(ServerLevel level) {
+        Entity cat = PetService.spawn(level, PetSkins.get("cat"), "").orElseThrow();
+        Vec3 owner = new Vec3(12.5, -60, 12.5);
+
+        cat.snapTo(10.0, -60, 12.5, 90, 0);
+        run(level, cat, owner, false, 40);
+        check(cat.position().distanceTo(new Vec3(10.0, -60, 12.5)) < 1e-6, "idle pet 2.5 blocks away stays put");
+        check(Math.abs(cat.getYRot() + 90) < 3, "idle pet looks at the owner (yaw " + cat.getYRot() + ")");
+
+        cat.snapTo(3.5, -60, 12.5, 90, 0);
+        run(level, cat, owner, false, 1);
+        check(cat.getX() - 3.5 > 0.1 && cat.getX() - 3.5 <= 0.35 + 1e-6, "walks at a capped speed");
+        run(level, cat, owner, false, 100);
+        double d = cat.position().distanceTo(owner);
+        check(d >= 1.9 && d <= 3.0 && Math.abs(cat.getY() + 60) < 0.07, "walks up and stops 2-3 blocks away on the ground (" + d + ")");
+
+        level.setBlockAndUpdate(new BlockPos(7, -60, 12), Blocks.STONE.defaultBlockState());
+        cat.snapTo(3.5, -60, 12.5, 0, 0);
+        PetService.Motion m = new PetService.Motion();
+        double highest = -60;
+        for (int i = 0; i < 100; i++) {
+            PetService.step(level, cat, m, owner, owner.y + 1.62, false, 2);
+            highest = Math.max(highest, cat.getY());
+        }
+        check(highest > -59.1 && cat.getX() > 9 && Math.abs(cat.getY() + 60) < 0.07, "climbs one block and falls back down (peak " + highest + ")");
+
+        for (int z = 9; z <= 15; z++) for (int y = -60; y <= -58; y++) level.setBlockAndUpdate(new BlockPos(7, y, z), Blocks.STONE.defaultBlockState());
+        cat.snapTo(3.5, -60, 12.5, 0, 0);
+        m = new PetService.Motion();
+        for (int i = 0; i < 30; i++) PetService.step(level, cat, m, owner, owner.y + 1.62, false, 2);
+        check(cat.getX() < 7, "does not walk through a wall");
+        for (int i = 0; i < 120; i++) PetService.step(level, cat, m, owner, owner.y + 1.62, false, 2);
+        check(cat.getX() > 8 && cat.position().distanceTo(owner) <= 3.1, "stuck pet teleports to the owner");
+        for (int z = 9; z <= 15; z++) for (int y = -60; y <= -58; y++) level.setBlockAndUpdate(new BlockPos(7, y, z), Blocks.AIR.defaultBlockState());
+
+        Vec3 sky = new Vec3(8.5, -30, 8.5);
+        run(level, cat, sky, true, 40);
+        check(cat.position().distanceTo(sky) < 3, "travels beside a flying owner");
+
+        Entity bee = PetService.spawn(level, PetSkins.get("bee"), "").orElseThrow();
+        bee.snapTo(3.5, -60, 8.5, 0, 0);
+        run(level, bee, new Vec3(12.5, -60, 8.5), false, 100);
+        check(bee.getY() > -59.4 && bee.getX() > 9, "flying pet hovers while following (y " + bee.getY() + ")");
+    }
+
+    private static void run(ServerLevel level, Entity pet, Vec3 owner, boolean airborne, int ticks) {
+        PetService.Motion m = new PetService.Motion();
+        for (int i = 0; i < ticks; i++) PetService.step(level, pet, m, owner, owner.y + 1.62, airborne, 2);
     }
 
     /** /hat never loses items, even with a full inventory in creative (where Inventory.add silently voids the rest). */

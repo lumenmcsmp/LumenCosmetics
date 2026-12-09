@@ -46,25 +46,43 @@ class PetTest {
     }
 
     @Test
-    void followOffsetIsBehindOwner() {
-        // yaw 0 faces +z, so behind is -z
-        double[] o = PetLogic.offset(0, 2, 0, 1);
-        assertEquals(0, o[0], 1e-9);
-        assertEquals(-2, o[1], 1e-9);
-        // yaw 90 faces -x, so behind is +x
-        o = PetLogic.offset(90, 2, 0, 1);
-        assertEquals(2, o[0], 1e-9);
-        assertEquals(0, o[1], 1e-9);
-        double[] a = PetLogic.offset(0, 2, 0, 2), b = PetLogic.offset(0, 2, 1, 2);
-        assertNotEquals(a[0], b[0], "two pets do not overlap");
+    void petsStayPutNearbyAndFollowWhenLeftBehind() {
+        assertEquals(PetLogic.Move.IDLE, PetLogic.decide(false, 2.9, 2.9, 0, false, 2));
+        assertEquals(PetLogic.Move.FOLLOW, PetLogic.decide(false, 3.1, 3.1, 0, false, 2));
+        // once walking it keeps going down to the stop distance
+        assertEquals(PetLogic.Move.FOLLOW, PetLogic.decide(true, 2.5, 2.5, 0, false, 2));
+        assertEquals(PetLogic.Move.IDLE, PetLogic.decide(true, 2.0, 2.0, 0, false, 2));
     }
 
     @Test
-    void smoothingAndTeleport() {
-        assertEquals(1.0, PetLogic.lerp(0, 10, 0.1), 1e-9);
-        assertEquals(10, PetLogic.lerp(0, 10, 5), 1e-9);
-        assertTrue(PetLogic.shouldTeleport(10, 0, 10, 14));
-        assertFalse(PetLogic.shouldTeleport(3, 0, 3, 14));
+    void petsTeleportWhenFarStuckOrCarriedWhenTheOwnerFlies() {
+        assertEquals(PetLogic.Move.TELEPORT, PetLogic.decide(true, 12.5, 12.5, 0, false, 2));
+        assertEquals(PetLogic.Move.TELEPORT, PetLogic.decide(false, 1, 13, 0, false, 2), "far straight below counts");
+        assertEquals(PetLogic.Move.TELEPORT, PetLogic.decide(true, 5, 5, PetLogic.STUCK_TICKS, false, 2));
+        assertEquals(PetLogic.Move.CARRY, PetLogic.decide(false, 1, 1, 0, true, 2));
+        assertEquals(PetLogic.Move.CARRY, PetLogic.decide(true, 40, 40, 0, true, 2));
+    }
+
+    @Test
+    void speedIsCappedAndNeverOvershoots() {
+        assertEquals(0.35, PetLogic.speed(11, 2), 1e-9);
+        assertTrue(PetLogic.speed(4, 2) < 0.28);
+        assertEquals(0.05, PetLogic.speed(2.05, 2), 1e-9);
+        assertEquals(0, PetLogic.speed(1, 2), 1e-9);
+    }
+
+    @Test
+    void facingAndFlyers() {
+        assertEquals(0, PetLogic.yawTo(0, 1), 1e-3);
+        assertEquals(-90, PetLogic.yawTo(1, 0), 1e-3);
+        assertEquals(90, PetLogic.yawTo(-1, 0), 1e-3);
+        for (String s : new String[]{"parrot", "bee", "allay", "item_display"}) assertTrue(PetLogic.flies("minecraft:" + s), s);
+        assertFalse(PetLogic.flies("minecraft:cat"));
+        assertTrue(PetLogic.stopDistance(2, 1) > PetLogic.stopDistance(2, 0), "two pets do not wait on the same ring");
+    }
+
+    @Test
+    void anglesTakeTheShortWay() {
         assertEquals(190f, PetLogic.lerpAngle(170f, -170f, 1f), 1e-3, "takes the short way round (190 = -170)");
         assertEquals(180f, PetLogic.lerpAngle(170f, -170f, 0.5f), 1e-3);
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+- Pets behave like vanilla pets: they stand still while you are 2-3 blocks away, walk toward you at a capped speed, face where they go and look at you at rest. Turning the camera no longer makes them orbit. Walkers stay on the ground (one block step-up, falling); parrot, bee, allay and the star float. They teleport to a safe spot when more than 12 blocks away or stuck for 3 s, and travel beside you while you fly or glide. Still no AI, damage or pushing.
+- `petFollowDistance` is now the distance at which a pet stops.
+
 ## 0.4.2
 Bug fix pass.
 - Pets: the pet chicken no longer lays eggs; boats and minecarts no longer pick pets up; arrows pass through them and they no longer hold pressure plates or tripwires; hidden while you are dead or spectating; a new choice or dimension applies at once instead of after up to 5 s; leftovers from a crash are removed even with pets turned off; boss entities stay blocked without the `minecraft:` prefix.

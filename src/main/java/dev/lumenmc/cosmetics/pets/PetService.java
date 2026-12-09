@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
@@ -20,6 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Display;
@@ -32,6 +34,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -60,6 +64,7 @@ public final class PetService {
 
     private static final class Live {
         final List<Entity> entities = new ArrayList<>();
+        final Map<Entity, Motion> motion = new java.util.IdentityHashMap<>();
         List<PetChoice> spawnedFor = List.of();
         List<PetChoice> attempted;
         ServerLevel level;
@@ -211,8 +216,11 @@ public final class PetService {
                 continue;
             }
             Entity pet = e.get();
-            double[] o = PetLogic.offset(p.getYRot(), LumenCosmeticsConfig.get().petFollowDistance, i, want.size());
-            pet.snapTo(p.getX() + o[0], p.getY(), p.getZ() + o[1], p.getYRot(), 0);
+            // first placement: a safe spot behind the owner
+            double back = Math.toRadians(p.getYRot() + 180 + i * 45);
+            Vec3 at = safeSpot(level, pet, p.position(), -Math.sin(back), Math.cos(back),
+                    PetLogic.stopDistance(LumenCosmeticsConfig.get().petFollowDistance, i), flies(pet));
+            pet.snapTo(at.x, at.y, at.z, p.getYRot(), 0);
             spawning = pet;
             try {
                 if (level.addFreshEntity(pet)) live.entities.add(pet);
@@ -261,29 +269,159 @@ public final class PetService {
         }
     }
 
+    /** What a pet remembers between ticks. */
+    public static final class Motion {
+        boolean following;
+        int blockedTicks;
+        double fall;
+        boolean grounded = true;
+    }
+
     private static void follow(ServerPlayer p, Live live, double dist) {
-        int n = live.entities.size();
-        for (int i = 0; i < n; i++) {
+        boolean airborne = p.getAbilities().flying || p.isFallFlying();
+        for (int i = 0; i < live.entities.size(); i++) {
             Entity pet = live.entities.get(i);
             if (pet.isRemoved() || pet.level() != p.level()) continue;
-            double[] o = PetLogic.offset(p.getYRot(), dist, i, n);
-            double tx = p.getX() + o[0], ty = p.getY() + 0.1, tz = p.getZ() + o[1];
-            double dx = tx - pet.getX(), dy = ty - pet.getY(), dz = tz - pet.getZ();
-            if (PetLogic.shouldTeleport(dx, dy, dz, 14)) {
-                pet.snapTo(tx, ty, tz, p.getYRot(), 0);
-                continue;
-            }
-            // closer than ~0.3 blocks: stay put (no jitter)
-            if (dx * dx + dy * dy + dz * dz < 0.09) continue;
-            float yaw = PetLogic.lerpAngle(pet.getYRot(), p.getYRot(), 0.2f);
-            pet.snapTo(PetLogic.lerp(pet.getX(), tx, 0.18), PetLogic.lerp(pet.getY(), ty, 0.18), PetLogic.lerp(pet.getZ(), tz, 0.18), yaw, 0);
-            pet.setYHeadRot(yaw);
+            step(p.level(), pet, live.motion.computeIfAbsent(pet, k -> new Motion()), p.position(), p.getEyeY(), airborne,
+                    PetLogic.stopDistance(dist, i));
         }
+    }
+
+    private static boolean flies(Entity pet) {
+        return PetLogic.flies(BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).toString());
+    }
+
+    /**
+     * Moves one pet one tick. The server does all of it (no vanilla AI, no entity physics): block collision only, one block of
+     * step-up, gravity for walkers, hovering for flyers. The owner's look direction plays no part.
+     */
+    public static void step(ServerLevel level, Entity pet, Motion m, Vec3 owner, double ownerEyeY, boolean ownerAirborne, double stop) {
+        boolean flyer = flies(pet);
+        Vec3 from = pet.position();
+        double dx = owner.x - from.x, dz = owner.z - from.z;
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        double ux = horizontal < 1e-4 ? 1 : dx / horizontal, uz = horizontal < 1e-4 ? 0 : dz / horizontal;
+        PetLogic.Move move = PetLogic.decide(m.following, horizontal, from.distanceTo(owner), m.blockedTicks, ownerAirborne, stop);
+        m.following = move == PetLogic.Move.FOLLOW;
+
+        if (move == PetLogic.Move.TELEPORT) {
+            Vec3 to = safeSpot(level, pet, owner, -ux, -uz, stop, flyer);
+            m.blockedTicks = 0;
+            m.fall = 0;
+            place(pet, to, PetLogic.yawTo(owner.x - to.x, owner.z - to.z), 0, !flyer);
+            return;
+        }
+        if (move == PetLogic.Move.CARRY) {
+            Vec3 target = new Vec3(owner.x - ux * stop, owner.y + (flyer ? PetLogic.HOVER : 0), owner.z - uz * stop);
+            Vec3 d = target.subtract(from);
+            double len = d.length();
+            Vec3 to = len > PetLogic.TELEPORT_DISTANCE || len < 0.5 ? target : from.add(d.scale(0.5));
+            m.blockedTicks = 0;
+            m.fall = 0;
+            m.grounded = false;
+            float yaw = len < 0.2 ? PetLogic.yawTo(dx, dz) : PetLogic.yawTo(d.x, d.z);
+            place(pet, to, PetLogic.lerpAngle(pet.getYRot(), yaw, 0.35f), 0, false);
+            return;
+        }
+
+        AABB box = pet.getBoundingBox();
+        double sx = 0, sz = 0, sy = 0;
+        if (m.following) {
+            double speed = PetLogic.speed(horizontal, stop);
+            sx = ux * speed;
+            sz = uz * speed;
+        }
+        boolean blocked = false;
+        if ((sx != 0 || sz != 0) && !free(level, pet, box.move(sx, 0, sz))) {
+            double up = 0;
+            if (!flyer && m.grounded) {
+                for (int k = 1; k <= 16 && up == 0; k++) {
+                    double h = k / 16.0;
+                    if (free(level, pet, box.move(0, h, 0)) && free(level, pet, box.move(sx, h, sz))) up = h;
+                }
+            }
+            if (up > 0) {
+                sy = up;
+            } else {
+                blocked = true;
+                if (free(level, pet, box.move(sx, 0, 0))) sz = 0;
+                else if (free(level, pet, box.move(0, 0, sz))) sx = 0;
+                else {
+                    sx = 0;
+                    sz = 0;
+                }
+            }
+        }
+        AABB moved = box.move(sx, sy, sz);
+        if (flyer) {
+            double want = owner.y + PetLogic.HOVER - from.y;
+            double vertical = blocked ? 0.2 : Math.abs(want) < 0.3 ? 0 : Math.max(-0.2, Math.min(0.2, want));
+            if (vertical != 0 && free(level, pet, moved.move(0, vertical, 0))) sy += vertical;
+            m.grounded = false;
+        } else if (level.getFluidState(BlockPos.containing(from.x + sx, from.y + 0.2, from.z + sz)).is(FluidTags.WATER)) {
+            // walkers paddle up to the surface instead of sinking
+            if (sy == 0 && free(level, pet, moved.move(0, 0.1, 0))) sy = 0.1;
+            m.fall = 0;
+            m.grounded = true;
+        } else if (sy == 0) {
+            m.fall = Math.max(-0.6, m.fall - 0.08);
+            double drop = m.fall;
+            while (drop < 0 && !free(level, pet, moved.move(0, drop, 0))) drop += 1 / 16.0;
+            drop = Math.min(0, drop);
+            m.grounded = drop != m.fall;
+            if (m.grounded) m.fall = 0;
+            sy = drop;
+        }
+        m.blockedTicks = blocked ? m.blockedTicks + 1 : 0;
+
+        float yaw = pet.getYRot();
+        float pitch = 0;
+        if (sx * sx + sz * sz > 1e-4) {
+            yaw = PetLogic.lerpAngle(yaw, PetLogic.yawTo(sx, sz), 0.4f);
+        } else {
+            yaw = PetLogic.lerpAngle(yaw, PetLogic.yawTo(dx, dz), 0.2f);
+            double eyes = ownerEyeY - (from.y + pet.getEyeHeight());
+            pitch = (float) Math.max(-35, Math.min(35, -Math.toDegrees(Math.atan2(eyes, Math.max(0.5, horizontal)))));
+        }
+        place(pet, new Vec3(from.x + sx, from.y + sy, from.z + sz), yaw, pitch, !flyer && m.grounded);
+    }
+
+    private static void place(Entity pet, Vec3 at, float yaw, float pitch, boolean onGround) {
+        pet.snapTo(at.x, at.y, at.z, yaw, pitch);
+        pet.setYHeadRot(yaw);
+        pet.setYBodyRot(yaw);
+        pet.setOnGround(onGround);
+    }
+
+    private static boolean free(ServerLevel level, Entity pet, AABB box) {
+        return !level.getBlockCollisions(pet, box).iterator().hasNext();
+    }
+
+    /**
+     * A free spot next to the owner, trying the (ux, uz) side first: on solid ground and out of lava for walkers, in open air for
+     * flyers. Falls back to the owner's own position.
+     */
+    private static Vec3 safeSpot(ServerLevel level, Entity pet, Vec3 owner, double ux, double uz, double dist, boolean flyer) {
+        double base = Math.atan2(uz, ux);
+        AABB box = pet.getBoundingBox().move(pet.position().scale(-1));
+        double[] heights = flyer ? new double[]{PetLogic.HOVER, 0.2} : new double[]{0, 1, -1, -2};
+        for (int turn : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) {
+            double a = base + turn * Math.PI / 4;
+            double x = owner.x + Math.cos(a) * dist, z = owner.z + Math.sin(a) * dist;
+            for (double h : heights) {
+                Vec3 at = new Vec3(x, flyer ? owner.y + h : Math.floor(owner.y + 0.01) + h, z);
+                AABB there = box.move(at);
+                if (!free(level, pet, there) || level.getFluidState(BlockPos.containing(at)).is(FluidTags.LAVA)) continue;
+                if (flyer || !free(level, pet, there.move(0, -0.1, 0))) return at;
+            }
+        }
+        return flyer ? owner.add(0, PetLogic.HOVER, 0) : owner;
     }
 
     private static void discardAll(Live live) {
         for (Entity e : live.entities) if (!e.isRemoved()) e.discard();
         live.entities.clear();
+        live.motion.clear();
     }
 
     private static void clear(UUID owner) {

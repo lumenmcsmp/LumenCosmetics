@@ -56,22 +56,56 @@ public final class PetLogic {
         return current.size() <= cap ? current : new ArrayList<>(current.subList(0, cap));
     }
 
-    /** Where pet {@code index} of {@code count} floats: {@code dist} blocks behind the owner, fanned out sideways. Returns {dx, dz}. */
-    public static double[] offset(double ownerYawDeg, double dist, int index, int count) {
-        double spread = count <= 1 ? 0 : (index - (count - 1) / 2.0) * 0.9;
-        double yaw = Math.toRadians(ownerYawDeg);
-        double fx = -Math.sin(yaw), fz = Math.cos(yaw);   // forward
-        double rx = -fz, rz = fx;                          // right-hand side
-        return new double[]{-fx * dist + rx * spread, -fz * dist + rz * spread};
+    // ---- following ---------------------------------------------------------------------------------------------------------
+
+    public static final double TELEPORT_DISTANCE = 12;
+    /** Ticks a pet may be blocked before it is teleported to its owner. */
+    public static final int STUCK_TICKS = 60;
+    /** How high above the owner's feet flying pets hover. */
+    public static final double HOVER = 1.2;
+    private static final Set<String> FLYERS = Set.of("minecraft:parrot", "minecraft:bee", "minecraft:allay", "minecraft:vex",
+            "minecraft:bat", "minecraft:phantom", "minecraft:blaze", "minecraft:ghast", "minecraft:happy_ghast",
+            "minecraft:breeze", "minecraft:item_display", "minecraft:block_display", "minecraft:text_display");
+
+    public enum Move {
+        /** Stay put and look at the owner. */
+        IDLE,
+        /** Walk (or fly) toward the owner. */
+        FOLLOW,
+        /** Jump to a safe spot next to the owner. */
+        TELEPORT,
+        /** The owner is flying or gliding: travel in the air beside them. */
+        CARRY
     }
 
-    /** One smoothing step toward the target; factor in (0,1]. */
-    public static double lerp(double from, double to, double factor) {
-        return from + (to - from) * Math.max(0, Math.min(1, factor));
+    public static boolean flies(String entityId) {
+        return FLYERS.contains(entityId);
     }
 
-    public static boolean shouldTeleport(double dx, double dy, double dz, double limit) {
-        return dx * dx + dy * dy + dz * dz > limit * limit;
+    /** Distance at which pet {@code index} stops: each extra pet waits a bit further out. */
+    public static double stopDistance(double configured, int index) {
+        return configured + 0.7 * index;
+    }
+
+    /**
+     * What a pet does this tick. It starts walking beyond {@code stop + 1} and keeps going until {@code stop}, so it stands still
+     * while the owner moves around nearby.
+     */
+    public static Move decide(boolean wasFollowing, double horizontal, double distance, int blockedTicks, boolean ownerAirborne, double stop) {
+        if (ownerAirborne) return Move.CARRY;
+        if (distance > TELEPORT_DISTANCE || blockedTicks >= STUCK_TICKS) return Move.TELEPORT;
+        return horizontal > (wasFollowing ? stop : stop + 1) ? Move.FOLLOW : Move.IDLE;
+    }
+
+    /** Blocks per tick: a brisk walk nearby, faster than a sprinting player when left behind, never past the stop line. */
+    public static double speed(double horizontal, double stop) {
+        double s = Math.min(0.35, 0.16 + Math.max(0, horizontal - stop - 1) * 0.04);
+        return Math.max(0, Math.min(s, horizontal - stop));
+    }
+
+    /** Minecraft yaw (degrees) that faces along (dx, dz). */
+    public static float yawTo(double dx, double dz) {
+        return (float) Math.toDegrees(Math.atan2(-dx, dz));
     }
 
     /** Shortest-path angle smoothing in degrees. */

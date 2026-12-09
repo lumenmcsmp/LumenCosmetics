@@ -10,7 +10,7 @@ Formerly *Cosmetics* (renamed in 0.3.0). Server-side cosmetics for Fabric 26.3 (
 |---|---|---|
 | `particles` | `/particles [list\|set <id>\|disable\|reload]` (alias `/mp`). JSON presets in `config/lumencosmetics/particles/` | `particles` |
 | `hat` | `/hat` wears the held item, `/hat remove` takes it off (alias `/head`). Respects Curse of Binding | `hat` |
-| `pets` | A decorative pet (vanilla mob or display entity, no AI/damage/collision) that floats behind you. Pick the look in the client screen (Pets tab) | `pets` |
+| `pets` | A decorative pet (vanilla mob or display entity, no AI/damage/collision) that follows you like a vanilla pet. Pick the look in the client screen (Pets tab) | `pets` |
 | `typing` | Shows ✎ next to a player's name in the tab list and above their head while they type in chat | `typing` |
 
 Settings: `config/lumencosmetics.json`. Permissions use fabric-permissions-api (LuckPerms etc.):
@@ -23,7 +23,7 @@ Settings: `config/lumencosmetics.json`. Permissions use fabric-permissions-api (
 Each pet is a plain vanilla entity tagged `lumencosmetics_pet`, driven only by the server, so vanilla clients see it without errors. It is removed on disconnect/stop (and hidden while you are dead or spectating), and any leftover found on load after a crash is refused.
 
 - `config/lumencosmetics/pets.json`: list of looks `{ "id", "name", "entity", "nbt", "scale" }`. `entity` must be a Mob, display entity or armor stand (bosses are blocked); `nbt` is optional SNBT (e.g. `{Variant:2}` for a parrot, an `item` for `minecraft:item_display`); `scale` resizes living mobs (max 4).
-- `lumencosmetics.json`: `pets`, `maxPetsPerPlayer` (1), `defaultPetSkin` (for players who never chose, e.g. without the client mod), `petFollowDistance` (2.0).
+- `lumencosmetics.json`: `pets`, `maxPetsPerPlayer` (1), `defaultPetSkin` (for players who never chose, e.g. without the client mod), `petFollowDistance` (2.0, where a pet stops; it starts walking one block further).
 - Per-player choice: `config/lumencosmetics/pet-selection.json`.
 - Permissions: `cosmetics.pet`, `cosmetics.pet.skin.<id>` (both default allowed).
 - No chat command on purpose: choose in the client screen.

@@ -25,7 +25,7 @@ public final class LumenCosmeticsConfig {
     public int maxPetsPerPlayer = 1;
     /** Skin id (from pets.json) given to players who never chose, e.g. those without the client mod. "" = none. */
     public String defaultPetSkin = "";
-    /** Blocks behind the owner where pets float. */
+    /** Blocks from the owner at which a following pet stops. */
     public double petFollowDistance = 2.0;
 
     /** Item ids nobody may wear with /hat (e.g. "minecraft:tnt"), unless they have cosmetics.hat.prevent.bypass. */
