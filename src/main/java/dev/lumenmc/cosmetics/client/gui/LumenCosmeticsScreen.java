@@ -149,6 +149,9 @@ public final class LumenCosmeticsScreen extends LumenScreen {
 
     private static String petSkin = "";
     private static String petName = "";
+    /** Variant picked in this screen per skin id ("" = the skin's own look); starts from the pet that is out. */
+    private static final java.util.Map<String, String> PET_VARIANT = new java.util.HashMap<>();
+    private ListView<PetCatalogPayload.Skin> petView;
     private final Scroller petScroller = new Scroller();
     private final Paginator petPager = new Paginator();
     private final ListModel<PetCatalogPayload.Skin> petModel = new ListModel<>(e -> e.name() + " " + e.id());
@@ -167,19 +170,35 @@ public final class LumenCosmeticsScreen extends LumenScreen {
         name.setMaxLength(PetLogic.MAX_NAME);
         name.setHint(t("pets.name"));
         name.setValue(petName);
-        name.setResponder(v -> petName = v);
+        name.setResponder(v -> {
+            petName = v;
+            name.setTextColor(petName.isBlank() || PetLogic.checkName(petName).status() == PetLogic.NameStatus.OK ? 0xFFE0E0E0 : 0xFFFF5555);
+        });
+        name.setTextColor(petName.isBlank() || PetLogic.checkName(petName).status() == PetLogic.NameStatus.OK ? 0xFFE0E0E0 : 0xFFFF5555);
         addRenderableWidget(name);
         int btnY = top + bh + gap;
         List<Rect> cells = Row.weighted(new Rect(l.left(), btnY, l.width(), bh), gap, new int[]{1, 1});
         addRenderableWidget(Button.builder(t("pets.summon"), b -> {
-            PetActions.summon(petSkin, petName);
+            if (!petName.isBlank() && PetLogic.checkName(petName).status() != PetLogic.NameStatus.OK) {
+                if (minecraft.player != null) minecraft.player.sendSystemMessage(t("pets.bad_name"));
+                return;   // the server would refuse it too: say why instead of sending
+            }
+            PetActions.summon(petSkin, PetLogic.checkName(petName).name(), variantOf(petSkin));
             if (ClientConfig.get().toasts) Toasts.success(t("toast.pet"), Component.literal(skinName(cat, petSkin)));
         }).bounds(cells.get(0).x(), cells.get(0).y(), cells.get(0).w(), bh).build());
         addRenderableWidget(Button.builder(t("pets.dismiss"), b -> PetActions.dismiss())
                 .bounds(cells.get(1).x(), cells.get(1).y(), cells.get(1).w(), bh).build());
         ListView.Config<PetCatalogPayload.Skin> cfg = new ListView.Config<>();
         cfg.title = e -> Component.literal(e.name());
-        cfg.subtitle = e -> Component.literal(e.id().equals(petSkin) ? e.entity() + "  -  " + t("pets.selected").getString() : e.entity());
+        cfg.subtitle = e -> {
+            String v = variantOf(e.id());
+            String look = ClientState.variantsOf(e.id()).isEmpty() ? "" : "  -  " + variantLabel(e.entity(), v).getString();
+            return Component.literal(e.entity() + look + (e.id().equals(petSkin) ? "  -  " + t("pets.selected").getString() : ""));
+        };
+        cfg.actions.add(new ListView.RowAction<>(e -> Component.literal("\u25C0"), 20,
+                e -> !ClientState.variantsOf(e.id()).isEmpty(), e -> cycleVariant(e, -1)));
+        cfg.actions.add(new ListView.RowAction<>(e -> Component.literal("\u25B6"), 20,
+                e -> !ClientState.variantsOf(e.id()).isEmpty(), e -> cycleVariant(e, 1)));
         cfg.idOf = PetCatalogPayload.Skin::id;
         cfg.onActivate = e -> {
             petSkin = e.id();
@@ -188,8 +207,27 @@ public final class LumenCosmeticsScreen extends LumenScreen {
         cfg.onChanged = () -> { };
         int listTop = btnY + bh + gap;
         petModel.setItems(cat.skins());
-        addRenderableWidget(new ListView<>(l.left(), listTop, l.width(), Math.max(24, bottom - listTop - 12), 22, false,
+        petView = addRenderableWidget(new ListView<>(l.left(), listTop, l.width(), Math.max(24, bottom - listTop - 12), 22, false,
                 petScroller, petPager, petModel, cfg));
+    }
+
+    private static String variantOf(String skin) {
+        return PET_VARIANT.computeIfAbsent(skin, ClientState::activeVariant);
+    }
+
+    private void cycleVariant(PetCatalogPayload.Skin skin, int step) {
+        List<String> all = new java.util.ArrayList<>();
+        all.add("");
+        all.addAll(ClientState.variantsOf(skin.id()));
+        PET_VARIANT.put(skin.id(), all.get(PetLogic.cycle(all.indexOf(variantOf(skin.id())), step, all.size())));
+        petSkin = skin.id();
+        if (petView != null) petView.refreshRows();
+    }
+
+    private static Component variantLabel(String entity, String variant) {
+        if (variant.isEmpty()) return t("pets.default_look");
+        var known = dev.lumenmc.cosmetics.pets.PetVariants.find(entity, variant);
+        return Component.translatableWithFallback(dev.lumenmc.cosmetics.pets.PetVariants.langKey(variant), known == null ? variant : known.english());
     }
 
     private static String skinName(PetCatalogPayload cat, String id) {

@@ -134,5 +134,8 @@
   "lumencosmetics.pet.variant.cyan": "Cyan",
   "lumencosmetics.pet.variant.temperate": "Temperate",
   "lumencosmetics.pet.variant.cold": "Cold",
-  "lumencosmetics.pet.variant.warm": "Warm"
+  "lumencosmetics.pet.variant.warm": "Warm",
+  "lumencosmetics.screen.pets.bad_name": "That name is not allowed: letters, numbers, spaces and - _ . ' ! ? , only (max 32).",
+  "lumencosmetics.screen.pets.default_look": "Default look",
+  "lumencosmetics.pet.variant.bad": "That look is not available for this pet."
 }

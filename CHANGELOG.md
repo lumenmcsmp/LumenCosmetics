@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+- Pets tab: every pet that has variants gets a variant selector (◀ ▶, current look shown) and the tab has a name field that turns red when the name is not allowed. Summon / Save sends name and variant together.
+- New versioned channels `pet_choose_v2` (client to server, with `canSend`) and `pet_catalog_v2` (server to client, now lists the variants of each skin and the variant of each active pet). The `_v1` channels still work for older clients, which keep `/mascota nombre`, `/mascota skin` and the chest menu.
+- The server validates every v2 packet with the same rules as the commands (name charset and length, variant must belong to that pet type, types without variants refuse one) and never trusts the client. Requests are limited to one per player per half second, checked on the network thread so a flood is dropped before it reaches the server thread; entity changes still happen on the server thread.
+- New message when a look is not valid for the pet. Translations es_ar + en_us.
+- Tests: forged packets (bad variant, injection, bad or long name, type without variants, unknown skin, wrong protocol), rate limit, persistence, v1 packet still working, v2 catalog contents.
+
 ## 0.5.0
 - Pets can be named: `/mascota nombre <texto>` (alias `/pet nombre`). Letters, numbers, spaces and `- _ . ' ! ? ,` only, up to 32 characters; formatting codes, emoji, brackets and control characters are refused with a message, so a name can never break chat. `/mascota nombre` without text removes the name.
 - Pets can change variant: `/mascota skin` opens a vanilla chest menu (no mod needed) with the real variants of the pet: cat coats (11), fox (red, snow), parrot (5), rabbit (7), axolotl (5), wolf (9), and temperate/cold/warm for chicken, pig, cow and frog. Pets without variants (ocelot, bee, slime, allay, displays) say so. Both commands act on the pet you summoned last.

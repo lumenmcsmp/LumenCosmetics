@@ -27,7 +27,7 @@ Each pet is a plain vanilla entity tagged `lumencosmetics_pet`, driven only by t
 - Per-player choice (skin, name, variant): `config/lumencosmetics/pet-selection.json`.
 - Commands (`/mascota`, alias `/pet`; they act on the pet you summoned last): `/mascota nombre <texto>` names it (letters, numbers, spaces and `- _ . ' ! ? ,`, max 32; no text removes the name), `/mascota skin` opens a chest menu with the real vanilla variants of that animal (cat coats, fox, parrot, rabbit, axolotl, wolf, chicken/pig/cow/frog climates). Works without the mod. Name and variant are saved and re-applied on every respawn.
 - Permissions: `cosmetics.pet`, `cosmetics.pet.skin.<id>` (both default allowed).
-- No chat command on purpose: choose in the client screen.
+- Client screen (0.6.0, needs a 0.6.0 server): in the Pets tab each pet that has variants shows a variant selector (◀ ▶, the current look in the subtitle) and one name field (red when invalid) applies to the pet you summon with *Summon / Save*. The server sends the available variants per type (`pet_catalog_v2`) and receives name + variant (`pet_choose_v2`); it validates every packet with the same rules as the commands and accepts one pet request per player per half second. Older clients keep working over the `_v1` channels, plus `/mascota nombre`, `/mascota skin` and the chest menu.
 - Limitation: mobs keep their vanilla hitbox (it can block clicks on the pet's tile); use the `item_display` look for something with no hitbox.
 
 ## Client (optional, 0.2.0+)

@@ -87,6 +87,7 @@ public class ServerTest implements ModInitializer {
                 presets();
                 owners(server);
                 variants(server);
+            chooseV2(server);
             }
         } catch (Throwable t) {
             t.printStackTrace();
@@ -322,6 +323,66 @@ public class ServerTest implements ModInitializer {
         PetStore fresh = new PetStore(dev.lumenmc.cosmetics.config.LumenCosmeticsConfig.dir().resolve("pet-selection.json"));
         fresh.load();
         check(fresh.get(p.getUUID()).equals(List.of(new PetChoice("parrot", "Lora", "green"))), "pet, name and variant survive a reload");
+        PetStore.get().set(p.getUUID(), List.of());
+    }
+
+    private static dev.lumenmc.cosmetics.net.PetChoosePayload choose(String skin, String name, String variant) {
+        return new dev.lumenmc.cosmetics.net.PetChoosePayload(dev.lumenmc.cosmetics.net.PetChoosePayload.PROTOCOL,
+                dev.lumenmc.cosmetics.net.PetChoosePayload.Action.SUMMON, skin, name, variant);
+    }
+
+    /** v2 packet from the client screen: forged packets are validated like commands, rate limited, persisted; v1 still works. */
+    private void chooseV2(MinecraftServer server) {
+        ServerPlayer p = FakePlayer.get(server.overworld());
+        PetStore.get().set(p.getUUID(), List.of());
+        PetService.handleChoose(p, choose("cat", "Mimi", "siamese"));
+        check(PetStore.get().get(p.getUUID()).equals(List.of(new PetChoice("cat", "Mimi", "siamese"))), "v2 choice saved: " + PetStore.get().get(p.getUUID()));
+        PetService.handleChoose(p, choose("cat", "  Doña   Rex ", ""));
+        check(PetStore.get().get(p.getUUID()).get(0).equals(new PetChoice("cat", "Doña Rex", "")), "v2 name cleaned, default look");
+        PetChoice good = PetStore.get().get(p.getUUID()).get(0);
+
+        String[][] forged = {
+                {"cat", "Mimi", "snow"},               // variant of another kind
+                {"cat", "Mimi", "tabby\"}"},           // injection
+                {"cat", "Mimi", "x".repeat(60)},
+                {"star", "Mimi", "red"},               // type without variants
+                {"cat", "\u00a74Mimi", "tabby"},        // formatting code
+                {"cat", "x".repeat(33), "tabby"},      // too long
+                {"cat", "<b>", ""},
+                {"nope", "Mimi", "tabby"},             // unknown skin
+                {"", "", ""},
+        };
+        for (String[] f : forged) {
+            PetService.handleChoose(p, choose(f[0], f[1], f[2]));
+            check(PetStore.get().get(p.getUUID()).equals(List.of(good)), "forged packet changes nothing: " + String.join("|", f).length() + " chars " + f[0] + "/" + f[2].length());
+        }
+        PetService.handleChoose(p, new dev.lumenmc.cosmetics.net.PetChoosePayload(99, dev.lumenmc.cosmetics.net.PetChoosePayload.Action.SUMMON, "fox", "", ""));
+        check(PetStore.get().get(p.getUUID()).equals(List.of(good)), "wrong protocol version ignored");
+        PetService.handleChoose(p, choose("fox", "", "snow"));
+        check(PetStore.get().get(p.getUUID()).equals(List.of(new PetChoice("fox", "", "snow"))), "fox variant accepted (max 1 pet replaces the cat)");
+
+        // persistence: a fresh store reads it back
+        PetStore fresh = new PetStore(dev.lumenmc.cosmetics.config.LumenCosmeticsConfig.dir().resolve("pet-selection.json"));
+        fresh.load();
+        check(fresh.get(p.getUUID()).equals(List.of(new PetChoice("fox", "", "snow"))), "v2 choice survives a reload");
+
+        // the pet that spawns carries the chosen variant
+        Entity fox = PetService.spawn(server.overworld(), PetSkins.get("fox"), "", "snow").orElseThrow();
+        check(saved(fox, "").contains("snow"), "chosen variant reaches the entity");
+
+        // rate limit on the entry point used by the network receiver
+        ServerPlayer q = FakePlayer.get(server.overworld());
+        boolean first = PetService.admit(q);
+        int accepted = 0;
+        for (int i = 0; i < 50; i++) if (PetService.admit(q)) accepted++;
+        check(first || accepted == 0, "burst of 50 packets: at most one accepted per cooldown (accepted " + accepted + ")");
+        check(accepted <= 1, "rate limit drops the flood (accepted " + accepted + ")");
+
+        PetService.handle(p, new dev.lumenmc.cosmetics.net.PetSelectPayload(1, dev.lumenmc.cosmetics.net.PetSelectPayload.Action.SUMMON, "cat", "Old"));
+        check(PetStore.get().get(p.getUUID()).equals(List.of(new PetChoice("cat", "Old", ""))), "v1 packet (old client) still summons: " + PetStore.get().get(p.getUUID()));
+        // dismiss through v2, and the v1 packet path keeps working for old clients
+        PetService.handleChoose(p, new dev.lumenmc.cosmetics.net.PetChoosePayload(2, dev.lumenmc.cosmetics.net.PetChoosePayload.Action.DISMISS, "", "", ""));
+        check(PetStore.get().get(p.getUUID()).isEmpty(), "v2 dismiss");
         PetStore.get().set(p.getUUID(), List.of());
     }
 }

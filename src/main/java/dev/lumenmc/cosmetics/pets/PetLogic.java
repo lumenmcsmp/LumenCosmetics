@@ -56,6 +56,34 @@ public final class PetLogic {
         return new NameCheck(NameStatus.OK, text);
     }
 
+    public enum ChoiceStatus { OK, NAME_TOO_LONG, NAME_BAD_CHARS, NO_VARIANTS, BAD_VARIANT }
+
+    /** Result of {@link #checkChoice}: cleaned name and variant, only meaningful when the status is OK. */
+    public record ChoiceCheck(ChoiceStatus status, String name, String variant) {
+    }
+
+    /**
+     * The one validation shared by the command, the chest menu and the v2 packet: strict name rules plus a variant that must be
+     * one of the entity's real variants ("" = the skin's own look, always fine). A forged packet gets no other path.
+     */
+    public static ChoiceCheck checkChoice(String entity, String rawName, String rawVariant) {
+        NameCheck n = checkName(rawName);
+        if (n.status() == NameStatus.TOO_LONG) return new ChoiceCheck(ChoiceStatus.NAME_TOO_LONG, "", "");
+        if (n.status() == NameStatus.BAD_CHARS) return new ChoiceCheck(ChoiceStatus.NAME_BAD_CHARS, "", "");
+        String variant = rawVariant == null ? "" : rawVariant;
+        if (!variant.isEmpty()) {
+            if (PetVariants.of(entity).isEmpty()) return new ChoiceCheck(ChoiceStatus.NO_VARIANTS, "", "");
+            if (!PetVariants.valid(entity, variant)) return new ChoiceCheck(ChoiceStatus.BAD_VARIANT, "", "");
+        }
+        return new ChoiceCheck(ChoiceStatus.OK, n.name(), variant);
+    }
+
+    /** Index after moving {@code step} places in a ring of {@code size} (an unknown index -1 starts from 0). */
+    public static int cycle(int index, int step, int size) {
+        if (size <= 0) return 0;
+        return Math.floorMod(Math.max(index, 0) + step, size);
+    }
+
     /** At most {@code max} chars, never cutting a surrogate pair (emoji) in half. */
     public static String truncate(String s, int max) {
         if (s.length() <= max) return s;

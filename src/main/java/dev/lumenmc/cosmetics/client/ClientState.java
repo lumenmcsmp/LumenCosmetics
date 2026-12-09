@@ -16,6 +16,8 @@ public final class ClientState {
     private static boolean catalogSeen;
     private static boolean autoApplied;
     private static dev.lumenmc.cosmetics.net.PetCatalogPayload pets;
+    private static java.util.Map<String, List<String>> petVariants = java.util.Map.of();
+    private static java.util.Map<String, String> activeVariants = java.util.Map.of();
 
     private ClientState() {
     }
@@ -26,6 +28,8 @@ public final class ClientState {
         catalogSeen = false;
         autoApplied = false;
         pets = null;
+        petVariants = java.util.Map.of();
+        activeVariants = java.util.Map.of();
         TYPING.expire(Long.MAX_VALUE);
     }
 
@@ -37,6 +41,31 @@ public final class ClientState {
 
     public static void setPets(dev.lumenmc.cosmetics.net.PetCatalogPayload p) {
         pets = p;
+        petVariants = java.util.Map.of();
+        activeVariants = java.util.Map.of();
+    }
+
+    /** v2 catalog: kept as a v1 one for the screen, plus the variants per skin and the variant of each pet out. */
+    public static void setPets(dev.lumenmc.cosmetics.net.PetCatalogV2Payload p) {
+        pets = new dev.lumenmc.cosmetics.net.PetCatalogPayload(1, p.max(),
+                p.skins().stream().map(s -> new dev.lumenmc.cosmetics.net.PetCatalogPayload.Skin(s.id(), s.name(), s.entity())).toList(),
+                p.active().stream().map(a -> new dev.lumenmc.cosmetics.net.PetCatalogPayload.Active(a.skin(), a.name())).toList());
+        java.util.Map<String, List<String>> v = new java.util.HashMap<>();
+        p.skins().forEach(s -> v.put(s.id(), List.copyOf(s.variants())));
+        petVariants = v;
+        java.util.Map<String, String> a = new java.util.HashMap<>();
+        p.active().forEach(x -> a.put(x.skin(), x.variant()));
+        activeVariants = a;
+    }
+
+    /** Variant ids the server offers for this skin (empty: none, or an older server). */
+    public static List<String> variantsOf(String skin) {
+        return petVariants.getOrDefault(skin, List.of());
+    }
+
+    /** Variant of the pet of this skin that is out now, "" when none or unknown. */
+    public static String activeVariant(String skin) {
+        return activeVariants.getOrDefault(skin, "");
     }
 
     /** The server's pet catalog, or null when the server has no pets module. */

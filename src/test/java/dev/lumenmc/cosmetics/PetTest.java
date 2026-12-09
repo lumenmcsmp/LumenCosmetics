@@ -3,6 +3,7 @@ package dev.lumenmc.cosmetics;
 import dev.lumenmc.cosmetics.net.PetCatalogPayload;
 import dev.lumenmc.cosmetics.pets.PetChoice;
 import dev.lumenmc.cosmetics.pets.PetLogic;
+import dev.lumenmc.cosmetics.pets.PetRateLimit;
 import dev.lumenmc.cosmetics.pets.PetService;
 import dev.lumenmc.cosmetics.pets.PetSkin;
 import dev.lumenmc.cosmetics.pets.PetSkins;
@@ -192,5 +193,76 @@ class PetTest {
         assertEquals(c, c.withName("A"));
         assertNotEquals(c, c.withVariant("black"), "a variant change makes the pet respawn");
         assertNotEquals(c, c.withName("B"), "a rename makes the pet respawn");
+    }
+
+    @Test
+    void choiceChecksNameAndVariantTogether() {
+        var ok = PetLogic.checkChoice("minecraft:cat", "  Doña   Rex ", "tabby");
+        assertEquals(PetLogic.ChoiceStatus.OK, ok.status());
+        assertEquals("Doña Rex", ok.name());
+        assertEquals("tabby", ok.variant());
+        assertEquals(PetLogic.ChoiceStatus.OK, PetLogic.checkChoice("minecraft:cat", "", "").status(), "no name, default look");
+        assertEquals(PetLogic.ChoiceStatus.OK, PetLogic.checkChoice("minecraft:bee", "Zum", null).status(), "no variants needed");
+        assertEquals(PetLogic.ChoiceStatus.BAD_VARIANT, PetLogic.checkChoice("minecraft:cat", "", "snow").status(), "fox variant on a cat");
+        assertEquals(PetLogic.ChoiceStatus.BAD_VARIANT, PetLogic.checkChoice("minecraft:cat", "", "tabby\"}").status(), "injection attempt");
+        assertEquals(PetLogic.ChoiceStatus.BAD_VARIANT, PetLogic.checkChoice("minecraft:cat", "", "x".repeat(500)).status());
+        assertEquals(PetLogic.ChoiceStatus.NO_VARIANTS, PetLogic.checkChoice("minecraft:bee", "", "tabby").status(), "type without variants");
+        assertEquals(PetLogic.ChoiceStatus.NO_VARIANTS, PetLogic.checkChoice("minecraft:item_display", "", "red").status());
+        assertEquals(PetLogic.ChoiceStatus.NAME_BAD_CHARS, PetLogic.checkChoice("minecraft:cat", "§cRex", "tabby").status());
+        assertEquals(PetLogic.ChoiceStatus.NAME_BAD_CHARS, PetLogic.checkChoice("minecraft:cat", "{\"text\":\"x\"}", "").status());
+        assertEquals(PetLogic.ChoiceStatus.NAME_TOO_LONG, PetLogic.checkChoice("minecraft:cat", "x".repeat(33), "").status());
+    }
+
+    @Test
+    void rateLimitAllowsOneRequestPerCooldownPerPlayer() {
+        PetRateLimit l = new PetRateLimit(500);
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        assertTrue(l.allow(a, 1000));
+        assertFalse(l.allow(a, 1100), "spam inside the cooldown");
+        assertFalse(l.allow(a, 1499));
+        assertTrue(l.allow(b, 1100), "another player is unaffected");
+        assertTrue(l.allow(a, 1500), "cooldown counts from the last accepted request, not the dropped ones");
+        assertFalse(l.allow(a, 1600));
+        l.forget(a);
+        assertTrue(l.allow(a, 1601), "forgotten on disconnect");
+        assertTrue(l.allow(a, 5000));
+    }
+
+    @Test
+    void variantCycleWrapsBothWays() {
+        assertEquals(1, PetLogic.cycle(0, 1, 3));
+        assertEquals(0, PetLogic.cycle(2, 1, 3));
+        assertEquals(2, PetLogic.cycle(0, -1, 3));
+        assertEquals(1, PetLogic.cycle(-1, 1, 3), "unknown current starts from the default");
+        assertEquals(0, PetLogic.cycle(5, 1, 0));
+    }
+
+    @Test
+    void catalogV2CarriesVariantsPerSkin() {
+        var skins = PetSkins.parse(PetSkins.defaults());
+        var p = PetService.buildCatalogV2(skins, id -> true, List.of(new PetChoice("cat", "Mimi", "siamese")), 2);
+        assertEquals(2, p.protocol());
+        assertEquals(2, p.max());
+        var cat = p.skins().stream().filter(s -> s.id().equals("cat")).findFirst().orElseThrow();
+        assertEquals(11, cat.variants().size());
+        assertTrue(cat.variants().contains("siamese"));
+        assertEquals("siamese", p.active().get(0).variant());
+        for (var s : p.skins()) {
+            assertEquals(PetVariants.of(s.entity()).size(), s.variants().size(), s.id());
+            assertTrue(s.variants().size() <= dev.lumenmc.cosmetics.net.PetCatalogV2Payload.MAX_VARIANTS, "fits the codec limit: " + s.id());
+        }
+        assertTrue(p.skins().stream().anyMatch(s -> s.variants().isEmpty()), "types without variants are listed with none");
+    }
+
+    @Test
+    void channelsAreVersionedAndTheOldOnesStay() {
+        assertEquals("lumencosmetics:pet_choose_v2", dev.lumenmc.cosmetics.net.PetChoosePayload.TYPE.id().toString());
+        assertEquals("lumencosmetics:pet_catalog_v2", dev.lumenmc.cosmetics.net.PetCatalogV2Payload.TYPE.id().toString());
+        assertEquals("lumencosmetics:pet_select_v1", dev.lumenmc.cosmetics.net.PetSelectPayload.TYPE.id().toString());
+        assertEquals("lumencosmetics:pet_catalog_v1", PetCatalogPayload.TYPE.id().toString());
+        // a v1 catalog is still built exactly as before for old clients
+        var v1 = PetService.buildCatalog(PetSkins.parse(PetSkins.defaults()), id -> true, List.of(new PetChoice("cat", "Mimi", "red")), 1);
+        assertEquals(1, v1.protocol());
+        assertEquals("Mimi", v1.active().get(0).name());
     }
 }

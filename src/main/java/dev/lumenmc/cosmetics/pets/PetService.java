@@ -3,6 +3,8 @@ package dev.lumenmc.cosmetics.pets;
 import dev.lumenmc.cosmetics.LumenCosmetics;
 import dev.lumenmc.cosmetics.config.LumenCosmeticsConfig;
 import dev.lumenmc.cosmetics.net.PetCatalogPayload;
+import dev.lumenmc.cosmetics.net.PetCatalogV2Payload;
+import dev.lumenmc.cosmetics.net.PetChoosePayload;
 import dev.lumenmc.cosmetics.net.PetSelectPayload;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -54,7 +56,7 @@ public final class PetService {
     private static final int COMMAND_COOLDOWN_MS = 500;
 
     private static final Map<UUID, Live> LIVE = new HashMap<>();
-    private static final Map<UUID, Long> LAST_REQUEST = new HashMap<>();
+    private static final PetRateLimit LIMIT = new PetRateLimit(COMMAND_COOLDOWN_MS);
     private static long tickCount;
     /** The pet being added right now: it must pass the load filter. */
     private static Entity spawning;
@@ -73,15 +75,20 @@ public final class PetService {
 
     public static void init() {
         PetSkins.load();
-        ServerPlayNetworking.registerGlobalReceiver(PetSelectPayload.TYPE, (payload, ctx) ->
-                ctx.server().execute(() -> handle(ctx.player(), payload)));
+        // the rate limit is checked here, on the network thread, so a flood of packets never reaches the server thread
+        ServerPlayNetworking.registerGlobalReceiver(PetSelectPayload.TYPE, (payload, ctx) -> {
+            if (admit(ctx.player())) ctx.server().execute(() -> handle(ctx.player(), payload));
+        });
+        ServerPlayNetworking.registerGlobalReceiver(PetChoosePayload.TYPE, (payload, ctx) -> {
+            if (admit(ctx.player())) ctx.server().execute(() -> handleChoose(ctx.player(), payload));
+        });
         ServerTickEvents.END_SERVER_TICK.register(PetService::tick);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendCatalog(handler.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             // the disconnect event runs on the network thread; entities may only be removed on the server thread
             UUID owner = handler.getPlayer().getUUID();
             server.execute(() -> clear(owner));
-            LAST_REQUEST.remove(handler.getPlayer().getUUID());
+            LIMIT.forget(owner);
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> clearAll());
     }
@@ -130,11 +137,61 @@ public final class PetService {
         return p.isSpectator() || !p.isAlive() ? List.of() : desired(p);
     }
 
-    private static void handle(ServerPlayer p, PetSelectPayload payload) {
+    /** One pet request per player per half second; the rest is dropped. Safe to call from the network thread. */
+    public static boolean admit(ServerPlayer p) {
+        return LIMIT.allow(p.getUUID(), System.currentTimeMillis());
+    }
+
+    /** v2: summon with name and variant, or dismiss. Server thread. Never trusts the client: the same checks as the commands. */
+    public static void handleChoose(ServerPlayer p, PetChoosePayload payload) {
+        if (!LumenCosmeticsConfig.get().pets || payload.protocol() != PetChoosePayload.PROTOCOL) return;
+        if (payload.action() == PetChoosePayload.Action.DISMISS) {
+            PetStore.get().set(p.getUUID(), List.of());
+            p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.dismissed", "Pet dismissed."));
+            sendCatalog(p);
+            return;
+        }
+        if (!Permissions.check(p, "cosmetics.pet", true)) {
+            p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.denied", "You can't have a pet."));
+            return;
+        }
+        if (!allowed(p, payload.skin())) {
+            p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.unknown", "That pet skin is not available."));
+            return;
+        }
+        PetSkin skin = PetSkins.get(payload.skin());
+        PetLogic.ChoiceCheck check = PetLogic.checkChoice(skin.entity(), payload.name(), payload.variant());
+        switch (check.status()) {
+            case NAME_TOO_LONG -> {
+                p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.name.too_long", "That name is too long (max %s characters).", PetLogic.MAX_NAME));
+                return;
+            }
+            case NAME_BAD_CHARS -> {
+                p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.name.bad_chars", "Names can only use letters, numbers, spaces and - _ . ' ! ? ,"));
+                return;
+            }
+            case NO_VARIANTS -> {
+                p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.variant.none", "This pet has no other looks."));
+                return;
+            }
+            case BAD_VARIANT -> {
+                p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.variant.bad", "That look is not available for this pet."));
+                return;
+            }
+            default -> {
+            }
+        }
+        List<PetChoice> current = PetStore.get().get(p.getUUID());
+        if (current == null) current = desired(p);
+        PetStore.get().set(p.getUUID(), PetLogic.add(current, new PetChoice(payload.skin(), check.name(), check.variant()),
+                LumenCosmeticsConfig.get().maxPetsPerPlayer));
+        p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.summoned", "%s is now following you.", skin.name()));
+        sendCatalog(p);
+    }
+
+    /** v1 (old clients): summon with a name only. Server thread. */
+    public static void handle(ServerPlayer p, PetSelectPayload payload) {
         if (!LumenCosmeticsConfig.get().pets || payload.protocol() != PetSelectPayload.PROTOCOL) return;
-        long now = System.currentTimeMillis();
-        Long last = LAST_REQUEST.put(p.getUUID(), now);
-        if (last != null && now - last < COMMAND_COOLDOWN_MS) return;
         if (payload.action() == PetSelectPayload.Action.DISMISS) {
             PetStore.get().set(p.getUUID(), List.of());
             p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.dismissed", "Pet dismissed."));
@@ -209,8 +266,26 @@ public final class PetService {
         return new PetCatalogPayload(PetCatalogPayload.PROTOCOL, Math.max(1, max), out, act);
     }
 
+    /** Pure: the v2 catalog, with the real variants of each skin's entity and the variant of each active pet. */
+    public static PetCatalogV2Payload buildCatalogV2(Map<String, PetSkin> skins, java.util.function.Predicate<String> allowed,
+                                                     List<PetChoice> active, int max) {
+        List<PetCatalogV2Payload.Skin> out = new ArrayList<>();
+        skins.values().stream().filter(s -> allowed.test(s.id())).limit(PetCatalogPayload.MAX_SKINS).forEach(s -> out.add(
+                new PetCatalogV2Payload.Skin(s.id(), s.name(), s.entity(),
+                        PetVariants.of(s.entity()).stream().map(PetVariants.Variant::id).limit(PetCatalogV2Payload.MAX_VARIANTS).toList())));
+        List<PetCatalogV2Payload.Active> act = new ArrayList<>();
+        for (PetChoice c : PetLogic.clamp(active, PetCatalogPayload.MAX_ACTIVE))
+            act.add(new PetCatalogV2Payload.Active(c.skin(), PetLogic.sanitizeName(c.name()), c.variant()));
+        return new PetCatalogV2Payload(PetCatalogV2Payload.PROTOCOL, Math.max(1, max), out, act);
+    }
+
     public static void sendCatalog(ServerPlayer p) {
-        if (!LumenCosmeticsConfig.get().pets || !ServerPlayNetworking.canSend(p, PetCatalogPayload.TYPE)) return;
+        if (!LumenCosmeticsConfig.get().pets) return;
+        if (ServerPlayNetworking.canSend(p, PetCatalogV2Payload.TYPE)) {
+            ServerPlayNetworking.send(p, buildCatalogV2(PetSkins.all(), id -> allowed(p, id), desired(p), LumenCosmeticsConfig.get().maxPetsPerPlayer));
+            return;
+        }
+        if (!ServerPlayNetworking.canSend(p, PetCatalogPayload.TYPE)) return;
         ServerPlayNetworking.send(p, buildCatalog(PetSkins.all(), id -> allowed(p, id), desired(p), LumenCosmeticsConfig.get().maxPetsPerPlayer));
     }
 

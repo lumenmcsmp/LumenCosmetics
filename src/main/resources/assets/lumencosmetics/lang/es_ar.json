@@ -134,5 +134,8 @@
   "lumencosmetics.pet.variant.cyan": "Celeste",
   "lumencosmetics.pet.variant.temperate": "Templado",
   "lumencosmetics.pet.variant.cold": "Frío",
-  "lumencosmetics.pet.variant.warm": "Cálido"
+  "lumencosmetics.pet.variant.warm": "Cálido",
+  "lumencosmetics.screen.pets.bad_name": "Ese nombre no vale: solo letras, números, espacios y - _ . ' ! ? , (máx. 32).",
+  "lumencosmetics.screen.pets.default_look": "Aspecto por defecto",
+  "lumencosmetics.pet.variant.bad": "Ese aspecto no está disponible para esta mascota."
 }
