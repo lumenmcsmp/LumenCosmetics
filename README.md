@@ -24,7 +24,8 @@ Each pet is a plain vanilla entity tagged `lumencosmetics_pet`, driven only by t
 
 - `config/lumencosmetics/pets.json`: list of looks `{ "id", "name", "entity", "nbt", "scale" }`. `entity` must be a Mob, display entity or armor stand (bosses are blocked); `nbt` is optional SNBT (e.g. `{Variant:2}` for a parrot, an `item` for `minecraft:item_display`); `scale` resizes living mobs (max 4).
 - `lumencosmetics.json`: `pets`, `maxPetsPerPlayer` (1), `defaultPetSkin` (for players who never chose, e.g. without the client mod), `petFollowDistance` (2.0, where a pet stops; it starts walking one block further).
-- Per-player choice: `config/lumencosmetics/pet-selection.json`.
+- Per-player choice (skin, name, variant): `config/lumencosmetics/pet-selection.json`.
+- Commands (`/mascota`, alias `/pet`; they act on the pet you summoned last): `/mascota nombre <texto>` names it (letters, numbers, spaces and `- _ . ' ! ? ,`, max 32; no text removes the name), `/mascota skin` opens a chest menu with the real vanilla variants of that animal (cat coats, fox, parrot, rabbit, axolotl, wolf, chicken/pig/cow/frog climates). Works without the mod. Name and variant are saved and re-applied on every respawn.
 - Permissions: `cosmetics.pet`, `cosmetics.pet.skin.<id>` (both default allowed).
 - No chat command on purpose: choose in the client screen.
 - Limitation: mobs keep their vanilla hitbox (it can block clicks on the pet's tile); use the `item_display` look for something with no hitbox.

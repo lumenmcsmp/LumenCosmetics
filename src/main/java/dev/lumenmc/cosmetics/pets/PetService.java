@@ -137,14 +137,14 @@ public final class PetService {
         if (last != null && now - last < COMMAND_COOLDOWN_MS) return;
         if (payload.action() == PetSelectPayload.Action.DISMISS) {
             PetStore.get().set(p.getUUID(), List.of());
-            p.sendSystemMessage(Component.translatable("lumencosmetics.pet.dismissed"));
+            p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.dismissed", "Pet dismissed."));
         } else {
             if (!Permissions.check(p, "cosmetics.pet", true)) {
-                p.sendSystemMessage(Component.translatable("lumencosmetics.pet.denied"));
+                p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.denied", "You can't have a pet."));
                 return;
             }
             if (!allowed(p, payload.skin())) {
-                p.sendSystemMessage(Component.translatable("lumencosmetics.pet.unknown"));
+                p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.unknown", "That pet skin is not available."));
                 return;
             }
             List<PetChoice> current = PetStore.get().get(p.getUUID());
@@ -152,9 +152,50 @@ public final class PetService {
             List<PetChoice> updated = PetLogic.add(current, new PetChoice(payload.skin(), PetLogic.sanitizeName(payload.name())),
                     LumenCosmeticsConfig.get().maxPetsPerPlayer);
             PetStore.get().set(p.getUUID(), updated);
-            p.sendSystemMessage(Component.translatable("lumencosmetics.pet.summoned", PetSkins.get(payload.skin()).name()));
+            p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.summoned", "%s is now following you.", PetSkins.get(payload.skin()).name()));
         }
         sendCatalog(p);
+    }
+
+    // ---- name and variant (command and menu; always on the server thread) ----------------------------------------------------
+
+    public enum Edit { OK, NO_PET, NO_VARIANTS, BAD_VARIANT }
+
+    /** The saved list the commands edit: what the player chose, else what the config gave them. The last pet is the target. */
+    private static List<PetChoice> editable(ServerPlayer p) {
+        List<PetChoice> saved = PetStore.get().get(p.getUUID());
+        return saved != null ? new ArrayList<>(saved) : new ArrayList<>(desired(p));
+    }
+
+    /** The pet the commands act on (the one summoned last), or null when the player has none. */
+    public static PetChoice target(ServerPlayer p) {
+        List<PetChoice> l = editable(p);
+        return l.isEmpty() ? null : l.get(l.size() - 1);
+    }
+
+    /** Names the target pet; the name is already validated by {@link PetLogic#checkName}. "" removes the name. */
+    public static Edit rename(ServerPlayer p, String cleanName) {
+        List<PetChoice> l = editable(p);
+        if (l.isEmpty()) return Edit.NO_PET;
+        int last = l.size() - 1;
+        l.set(last, l.get(last).withName(PetLogic.sanitizeName(cleanName)));
+        PetStore.get().set(p.getUUID(), l);
+        sendCatalog(p);
+        return Edit.OK;
+    }
+
+    /** Sets the variant of the pet that is {@code expected} right now (a stale menu changes nothing). "" = skin default. */
+    public static Edit setVariant(ServerPlayer p, PetChoice expected, String variant) {
+        List<PetChoice> l = editable(p);
+        int at = l.indexOf(expected);
+        if (at < 0) return Edit.NO_PET;
+        PetSkin skin = PetSkins.get(expected.skin());
+        if (skin == null || PetVariants.of(skin.entity()).isEmpty()) return Edit.NO_VARIANTS;
+        if (!variant.isEmpty() && !PetVariants.valid(skin.entity(), variant)) return Edit.BAD_VARIANT;
+        l.set(at, expected.withVariant(variant));
+        PetStore.get().set(p.getUUID(), l);
+        sendCatalog(p);
+        return Edit.OK;
     }
 
     /** Pure: catalog from skins, a permission filter and the active pets. */
@@ -212,7 +253,7 @@ public final class PetService {
         ServerLevel level = p.level();
         for (int i = 0; i < want.size(); i++) {
             PetChoice c = want.get(i);
-            Optional<Entity> e = spawn(level, PetSkins.get(c.skin()), c.name());
+            Optional<Entity> e = spawn(level, PetSkins.get(c.skin()), c.name(), c.variant());
             if (e.isEmpty()) {
                 live.spawnedFor = List.of();   // incomplete: try again later
                 continue;
@@ -235,11 +276,18 @@ public final class PetService {
 
     /** Builds (does not add) a pet entity; empty when the skin is invalid. */
     public static Optional<Entity> spawn(ServerLevel level, PetSkin skin, String name) {
+        return spawn(level, skin, name, "");
+    }
+
+    /** As above, with a variant id from {@link PetVariants} ("" or one the entity does not have = the skin's own look). */
+    public static Optional<Entity> spawn(ServerLevel level, PetSkin skin, String name, String variant) {
         if (skin == null) return Optional.empty();
         try {
             Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(skin.entity()));
             if (type.isEmpty()) return Optional.empty();
             CompoundTag tag = skin.nbt().isBlank() ? new CompoundTag() : TagParser.parseCompoundFully(skin.nbt());
+            String variantNbt = PetVariants.nbt(skin.entity(), variant == null ? "" : variant);
+            if (variantNbt != null) tag.merge(TagParser.parseCompoundFully(variantNbt));
             tag.putString("id", skin.entity());
             Optional<Entity> made = EntityType.create(type.get(), TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag),
                     level, EntitySpawnReason.LOAD);

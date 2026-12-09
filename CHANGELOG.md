@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+- Pets can be named: `/mascota nombre <texto>` (alias `/pet nombre`). Letters, numbers, spaces and `- _ . ' ! ? ,` only, up to 32 characters; formatting codes, emoji, brackets and control characters are refused with a message, so a name can never break chat. `/mascota nombre` without text removes the name.
+- Pets can change variant: `/mascota skin` opens a vanilla chest menu (no mod needed) with the real variants of the pet: cat coats (11), fox (red, snow), parrot (5), rabbit (7), axolotl (5), wolf (9), and temperate/cold/warm for chicken, pig, cow and frog. Pets without variants (ocelot, bee, slime, allay, displays) say so. Both commands act on the pet you summoned last.
+- Name and variant are saved with the pet in `pet-selection.json` (new `variant` field; old files load fine) and applied every time the pet is spawned again: relog, restart, dimension change.
+- Fix: the pet command replies and the existing pet messages have an English fallback for clients without the resource pack.
+- Translations es_ar + en_us. Tests: name rules, variant ids and NBT, store round trip and legacy files, and a headless server test that spawns every variant, runs the commands, clicks the menu and reloads the store.
+
 ## 0.4.4
 - Fix: a pet owner disconnecting removed the pets from the network thread (C2ME logged an "Async entity unload" error and the pets could stay behind). They are now removed on the server thread.
 

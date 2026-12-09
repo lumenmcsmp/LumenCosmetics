@@ -1,6 +1,7 @@
 package dev.lumenmc.cosmetics.gametest;
 
 import dev.lumenmc.cosmetics.pets.PetService;
+import dev.lumenmc.cosmetics.pets.PetVariants;
 import dev.lumenmc.cosmetics.pets.PetSkin;
 import dev.lumenmc.cosmetics.pets.PetSkins;
 import net.fabricmc.api.ModInitializer;
@@ -85,6 +86,7 @@ public class ServerTest implements ModInitializer {
                 hat(server);
                 presets();
                 owners(server);
+                variants(server);
             }
         } catch (Throwable t) {
             t.printStackTrace();
@@ -253,5 +255,73 @@ public class ServerTest implements ModInitializer {
 
     private static boolean parses(String json) {
         return MagicParticle.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).result().isPresent();
+    }
+
+    private static String saved(Entity e, String key) {
+        net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+                net.minecraft.util.ProblemReporter.DISCARDING, e.level().registryAccess());
+        e.saveWithoutId(out);
+        return out.buildResult().toString();
+    }
+
+    /** Names and variants: every variant spawns and sticks, commands validate, menu clicks apply, choices survive a store reload. */
+    private void variants(MinecraftServer server) throws Exception {
+        ServerLevel level = server.overworld();
+        for (String skinId : new String[]{"cat", "fox", "parrot", "bunny", "axolotl", "chick"}) {
+            PetSkin skin = PetSkins.get(skinId);
+            var list = dev.lumenmc.cosmetics.pets.PetVariants.of(skin.entity());
+            check(!list.isEmpty(), skinId + " has variants");
+            for (var v : list) {
+                Entity e = PetService.spawn(level, skin, "Pip", v.id()).orElse(null);
+                check(e != null && e.hasCustomName() && e.entityTags().contains(PetService.TAG), skinId + "/" + v.id() + " spawns named and tagged");
+                if (e == null) continue;
+                String nbt = saved(e, v.id());
+                check(nbt.contains(PetVariants.nbt(skin.entity(), v.id()).replaceAll("[{}]", "")), skinId + "/" + v.id() + " variant applied");
+            }
+        }
+        Entity black = PetService.spawn(level, PetSkins.get("cat"), "", "black").orElseThrow();
+        Entity red = PetService.spawn(level, PetSkins.get("cat"), "", "red").orElseThrow();
+        check(!saved(black, "").equals(saved(red, "")), "different cat variants differ");
+        check(PetService.spawn(level, PetSkins.get("cat"), "", "snow").isPresent(), "a variant of another kind is ignored, pet still spawns");
+        check(PetService.spawn(level, PetSkins.get("star"), "", "tabby").isPresent(), "display with a bogus variant still spawns");
+
+        ServerPlayer p = FakePlayer.get(level);
+        var cmd = server.getCommands();
+        PetStore.get().set(p.getUUID(), List.of());
+        cmd.performPrefixedCommand(p.createCommandSourceStack(), "mascota nombre Rex");
+        check(PetStore.get().get(p.getUUID()).isEmpty(), "naming with no pet changes nothing");
+        PetStore.get().set(p.getUUID(), List.of(new PetChoice("cat", "")));
+        cmd.performPrefixedCommand(p.createCommandSourceStack(), "mascota nombre   Doña   Rex ");
+        check(PetStore.get().get(p.getUUID()).get(0).name().equals("Doña Rex"), "name set and cleaned: " + PetStore.get().get(p.getUUID()));
+        for (String bad : new String[]{"§4Rex", "Re&x{", "x".repeat(40), "\uD83D\uDC31"}) {
+            cmd.performPrefixedCommand(p.createCommandSourceStack(), "mascota nombre " + bad);
+            check(PetStore.get().get(p.getUUID()).get(0).name().equals("Doña Rex"), "bad name rejected: " + bad.length() + " chars");
+        }
+        cmd.performPrefixedCommand(p.createCommandSourceStack(), "pet nombre");
+        check(PetStore.get().get(p.getUUID()).get(0).name().isEmpty(), "/pet nombre without text removes the name");
+
+        PetChoice cat = PetStore.get().get(p.getUUID()).get(0);
+        var menu = dev.lumenmc.cosmetics.pets.PetVariantMenu.create(1, p.getInventory(), p, cat, PetSkins.get("cat"));
+        ItemStack first = menu.getSlot(1).getItem();
+        check(!first.isEmpty() && first.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA) != null, "menu entries are vanilla items with custom_data");
+        menu.clicked(3, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, p);   // slot 0 = default, 1 = tabby, 2 = black, 3 = red
+        check(PetStore.get().get(p.getUUID()).get(0).variant().equals("red"), "menu click saves the variant: " + PetStore.get().get(p.getUUID()));
+        check(menu.getCarried().isEmpty() && menu.getSlot(3).getItem().get(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE) != null, "menu item not taken, selected marked");
+        menu.clicked(5, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, p);
+        menu.clicked(30, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+        check(PetStore.get().get(p.getUUID()).get(0).variant().equals("red"), "shift-click and clicks outside entries do nothing");
+        menu.clicked(0, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+        check(PetStore.get().get(p.getUUID()).get(0).variant().isEmpty(), "default entry clears the variant");
+        // a stale menu (pet changed meanwhile) must not overwrite the newer choice
+        PetStore.get().set(p.getUUID(), List.of(new PetChoice("fox", "")));
+        menu.clicked(2, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+        check(PetStore.get().get(p.getUUID()).get(0).equals(new PetChoice("fox", "")), "stale menu changes nothing");
+
+        // persistence: written to disk and read back by a fresh store
+        PetStore.get().set(p.getUUID(), List.of(new PetChoice("parrot", "Lora", "green")));
+        PetStore fresh = new PetStore(dev.lumenmc.cosmetics.config.LumenCosmeticsConfig.dir().resolve("pet-selection.json"));
+        fresh.load();
+        check(fresh.get(p.getUUID()).equals(List.of(new PetChoice("parrot", "Lora", "green"))), "pet, name and variant survive a reload");
+        PetStore.get().set(p.getUUID(), List.of());
     }
 }

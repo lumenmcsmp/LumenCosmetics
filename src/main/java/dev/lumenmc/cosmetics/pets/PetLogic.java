@@ -30,6 +30,32 @@ public final class PetLogic {
         return truncate(s, MAX_NAME).trim();
     }
 
+    public enum NameStatus { OK, EMPTY, TOO_LONG, BAD_CHARS }
+
+    /** Result of {@link #checkName}: {@code name} is the cleaned text, only meaningful when the status is OK. */
+    public record NameCheck(NameStatus status, String name) {
+    }
+
+    private static final String NAME_PUNCTUATION = " -_.'!?,";
+
+    /**
+     * Strict check for names typed in chat: letters (any language), digits, spaces and {@code - _ . ' ! ? ,} only; no formatting
+     * codes, control characters or emoji. Surrounding and repeated spaces are cleaned up. An empty text means "no name".
+     */
+    public static NameCheck checkName(String raw) {
+        if (raw == null) return new NameCheck(NameStatus.EMPTY, "");
+        String text = raw.trim();
+        if (text.isEmpty()) return new NameCheck(NameStatus.EMPTY, "");
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (!(Character.isLetterOrDigit(cp) || cp < 128 && NAME_PUNCTUATION.indexOf(cp) >= 0)) return new NameCheck(NameStatus.BAD_CHARS, "");
+        }
+        text = text.replaceAll(" {2,}", " ");
+        if (text.codePointCount(0, text.length()) > MAX_NAME) return new NameCheck(NameStatus.TOO_LONG, "");
+        return new NameCheck(NameStatus.OK, text);
+    }
+
     /** At most {@code max} chars, never cutting a surrogate pair (emoji) in half. */
     public static String truncate(String s, int max) {
         if (s.length() <= max) return s;

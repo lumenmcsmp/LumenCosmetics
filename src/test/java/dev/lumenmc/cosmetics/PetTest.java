@@ -7,6 +7,7 @@ import dev.lumenmc.cosmetics.pets.PetService;
 import dev.lumenmc.cosmetics.pets.PetSkin;
 import dev.lumenmc.cosmetics.pets.PetSkins;
 import dev.lumenmc.cosmetics.pets.PetStore;
+import dev.lumenmc.cosmetics.pets.PetVariants;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -136,5 +137,60 @@ class PetTest {
         assertEquals(2, p.skins().size());
         assertEquals(1, p.max());
         assertEquals("Mimi", p.active().get(0).name());
+    }
+
+    @Test
+    void commandNamesAreChecked() {
+        assertEquals(PetLogic.NameStatus.OK, PetLogic.checkName("Rex").status());
+        assertEquals("Doña María-José", PetLogic.checkName("  Doña   María-José ").name());
+        assertEquals(PetLogic.NameStatus.EMPTY, PetLogic.checkName("   ").status());
+        assertEquals(PetLogic.NameStatus.EMPTY, PetLogic.checkName(null).status());
+        assertEquals(PetLogic.NameStatus.TOO_LONG, PetLogic.checkName("x".repeat(PetLogic.MAX_NAME + 1)).status());
+        assertEquals(PetLogic.NameStatus.OK, PetLogic.checkName("x".repeat(PetLogic.MAX_NAME)).status());
+        for (String bad : new String[]{"§cRex", "Re\nx", "<red>", "{\"text\":\"x\"}", "Re\u0000x", "\uD83D\uDC31", "@a", "a/b"})
+            assertEquals(PetLogic.NameStatus.BAD_CHARS, PetLogic.checkName(bad).status(), bad);
+    }
+
+    @Test
+    void variantsAreRealAndSpecific() {
+        assertEquals(11, PetVariants.of("minecraft:cat").size());
+        assertEquals(11, PetVariants.of("cat").size(), "namespace is optional");
+        assertTrue(PetVariants.of("minecraft:ocelot").isEmpty());
+        assertTrue(PetVariants.of("minecraft:item_display").isEmpty());
+        assertEquals("{variant:\"minecraft:tabby\"}", PetVariants.nbt("minecraft:cat", "tabby"));
+        assertEquals("{Type:\"snow\"}", PetVariants.nbt("minecraft:fox", "snow"));
+        assertEquals("{Variant:1}", PetVariants.nbt("minecraft:parrot", "blue"));
+        assertEquals("{RabbitType:4}", PetVariants.nbt("minecraft:rabbit", "gold"));
+        assertEquals("{RabbitType:99}", PetVariants.nbt("minecraft:rabbit", "evil"));
+        assertEquals("{Variant:4}", PetVariants.nbt("minecraft:axolotl", "blue"));
+        assertNull(PetVariants.nbt("minecraft:cat", "snow"), "a fox variant is not a cat variant");
+        assertNull(PetVariants.nbt("minecraft:cat", ""));
+        assertNull(PetVariants.nbt("minecraft:bee", "tabby"));
+        assertFalse(PetVariants.valid("minecraft:cat", "tabby\"}"), "no SNBT injection");
+        for (PetSkin s : PetSkins.defaults())
+            for (var v : PetVariants.of(s.entity())) assertNotNull(v.english(), s.id());
+    }
+
+    @Test
+    void variantSurvivesRestartAndOldFilesStillLoad(@TempDir Path dir) throws Exception {
+        Path f = dir.resolve("pet-selection.json");
+        UUID a = UUID.randomUUID(), old = UUID.randomUUID();
+        PetStore s = new PetStore(f);
+        s.set(a, List.of(new PetChoice("cat", "Mimi", "siamese")));
+        PetStore again = new PetStore(f);
+        again.load();
+        assertEquals(List.of(new PetChoice("cat", "Mimi", "siamese")), again.get(a));
+        java.nio.file.Files.writeString(f, "{\"" + old + "\":[{\"skin\":\"fox\",\"name\":\"Rex\"}]}");
+        PetStore legacy = new PetStore(f);
+        legacy.load();
+        assertEquals(List.of(new PetChoice("fox", "Rex", "")), legacy.get(old), "pre-0.5.0 file has no variant");
+    }
+
+    @Test
+    void choiceEquality() {
+        PetChoice c = new PetChoice("cat", "A", "red");
+        assertEquals(c, c.withName("A"));
+        assertNotEquals(c, c.withVariant("black"), "a variant change makes the pet respawn");
+        assertNotEquals(c, c.withName("B"), "a rename makes the pet respawn");
     }
 }

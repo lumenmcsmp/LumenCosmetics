@@ -37,6 +37,7 @@ public class LumenCosmetics implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, environment) -> {
             if (cfg.hat) HatCommand.register(dispatcher);
             if (cfg.particles) ParticleCommand.register(dispatcher);
+            if (cfg.pets) dev.lumenmc.cosmetics.pets.PetCommand.register(dispatcher);
         });
     }
 
