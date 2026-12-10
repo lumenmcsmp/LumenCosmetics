@@ -14,15 +14,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
-/** /hat (alias /head): wear the held item. /hat remove: take the hat off. */
+/** /lumenhat (alias /head): wear the held item. /lumenhat remove: take the hat off. */
 public final class HatCommand {
     private HatCommand() {
     }
 
     public static void register(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher) {
-        LiteralCommandNode<CommandSourceStack> hat = dispatcher.register(build("hat"));
-        dispatcher.register(Commands.literal("head")
-                .requires(src -> Permissions.check(src, "cosmetics.hat", true)).redirect(hat));
+        dispatcher.register(build("lumenhat"));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> build(String name) {

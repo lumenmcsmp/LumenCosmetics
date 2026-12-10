@@ -19,8 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * /namecolor &lt;color&gt; (alias /colornombre), /namecolor reset, /namecolor list; for operators /namecolor set &lt;player&gt; &lt;color&gt;|reset and
- * /namecolor migrate-teams [remove], which turns the colour of the server's old scoreboard teams into name colours (and with {@code remove}
+ * /lumennamecolor &lt;color&gt;, /lumennamecolor reset, /lumennamecolor list; for operators /lumennamecolor set &lt;player&gt; &lt;color&gt;|reset and
+ * /lumennamecolor migrate-teams [remove], which turns the colour of the server's old scoreboard teams into name colours (and with {@code remove}
  * deletes those teams). Nothing here ever creates or edits a scoreboard team.
  */
 public final class NameColorCommand {
@@ -30,8 +30,7 @@ public final class NameColorCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        LiteralCommandNode<CommandSourceStack> main = dispatcher.register(build("namecolor"));
-        dispatcher.register(Commands.literal("colornombre").requires(src -> Permissions.check(src, PERM, true)).redirect(main));
+        dispatcher.register(build("lumennamecolor"));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> build(String name) {
@@ -68,7 +67,7 @@ public final class NameColorCommand {
 
     private static int choose(CommandSourceStack src, ServerPlayer target, String raw) {
         var color = NameColors.parse(raw);
-        if (color.isEmpty()) return fail(src, "unknown", "That is not one of the 16 colours. Use /namecolor list.");
+        if (color.isEmpty()) return fail(src, "unknown", "That is not one of the 16 colours. Use /lumennamecolor list.");
         return apply(src, target, color.get());
     }
 

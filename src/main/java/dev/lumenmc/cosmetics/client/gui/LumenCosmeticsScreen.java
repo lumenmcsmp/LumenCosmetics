@@ -57,7 +57,7 @@ public final class LumenCosmeticsScreen extends LumenScreen {
         int gap = theme().gap();
         int tabsY = TITLE_Y + font.lineHeight + 6;
         addRenderableWidget(new TabBar(l.left(), tabsY, l.width(), bh,
-                List.of(t("tab.particles"), t("tab.hat"), t("tab.pets"), t("tab.chat")), tab, i -> {
+                List.of(t("tab.particles"), t("tab.hat"), t("tab.pets"), t("tab.name"), t("tab.chat")), tab, i -> {
                     tab = i;
                     lastTab = i;
                     rebuildWidgets();
@@ -73,8 +73,31 @@ public final class LumenCosmeticsScreen extends LumenScreen {
             case 0 -> initParticles(l, top, footerY - bh - gap - 2, bh, gap);
             case 1 -> initHat(l, top, bh, gap);
             case 2 -> initPets(l, top, footerY - bh - gap - 2, bh, gap);
+            case 3 -> initName(l, top, bh, gap);
             default -> initChat(l, top, bh, gap);
         }
+    }
+
+    // ---- Name colour ---------------------------------------------------------------------------------------------
+
+    /** 16 colour buttons and a reset. The server keeps the colour; this only sends /lumennamecolor, like the hat tab. */
+    private void initName(UiLayout l, int top, int bh, int gap) {
+        var palette = dev.lumenmc.cosmetics.namecolor.NameColors.PALETTE;
+        int cols = 4;
+        List<Rect> row0 = Row.split(new Rect(l.left(), top + 14, l.width(), bh), cols, gap);
+        for (int i = 0; i < palette.size(); i++) {
+            var color = palette.get(i);
+            Rect cell = row0.get(i % cols);
+            int y = top + 14 + (i / cols) * (bh + gap);
+            Component label = Component.literal(color.getSerializedName().replace('_', ' ')).withStyle(dev.lumenmc.cosmetics.namecolor.NameColors.style(color));
+            addRenderableWidget(Button.builder(label, b -> {
+                send("lumennamecolor " + color.getSerializedName());
+                if (ClientConfig.get().toasts) Toasts.success(t("toast.namecolor"), label);
+            }).bounds(cell.x(), y, cell.w(), bh).build());
+        }
+        int ry = top + 14 + 4 * (bh + gap);
+        addRenderableWidget(Button.builder(t("name.reset"), b -> send("lumennamecolor reset"))
+                .bounds(l.left(), ry, l.width(), bh).build());
     }
 
     // ---- Particles -----------------------------------------------------------------------------------------------
@@ -257,7 +280,7 @@ public final class LumenCosmeticsScreen extends LumenScreen {
 
     @Override
     public void tick() {
-        // the server answers /particles set asynchronously: redraw when the catalog or the active preset changes
+        // the server answers /lumenparticles set asynchronously: redraw when the catalog or the active preset changes
         if (!ClientState.selected().equals(shownSelected) || ClientState.presets().size() != shownCount) {
             shownSelected = ClientState.selected();
             shownCount = ClientState.presets().size();
@@ -298,6 +321,8 @@ public final class LumenCosmeticsScreen extends LumenScreen {
                 g.centeredText(font, t("pets.active", active, cat.max()), cx, layout().footerY() - theme().buttonHeight() - theme().gap() - 12, palette().textMuted());
             }
         } else if (tab == 3) {
+            g.centeredText(font, t("name.help"), cx, top + 2, palette().textMuted());
+        } else if (tab == 4) {
             g.centeredText(font, t("chat.help"), cx, top + 3 * (theme().buttonHeight() + theme().gap()) + 8, palette().textMuted());
         }
     }

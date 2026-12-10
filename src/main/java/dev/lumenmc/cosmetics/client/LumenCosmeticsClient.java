@@ -99,7 +99,7 @@ public class LumenCosmeticsClient implements ClientModInitializer {
         // first catalog of a connection: bring back the preset the player had last time
         if (ClientState.takeAutoApply() && cfg.rememberPreset && payload.selected().isEmpty() && !cfg.lastPreset.isEmpty()
                 && payload.presets().stream().anyMatch(e -> e.id().equals(cfg.lastPreset)) && mc.player != null) {
-            mc.player.connection.sendCommand("particles set \"" + cfg.lastPreset + "\"");
+            mc.player.connection.sendCommand("lumenparticles set \"" + cfg.lastPreset + "\"");
         }
     }
 }

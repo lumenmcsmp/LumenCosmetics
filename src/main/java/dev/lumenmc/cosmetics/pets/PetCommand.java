@@ -10,8 +10,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * /mascota nombre [texto]: name (or unname) your pet. /mascota skin: chest menu with the real variants of its kind.
- * Both act on the pet you summoned last. English alias: /pet.
+ * /lumenpet nombre [texto]: name (or unname) your pet. /lumenpet skin: chest menu with the real variants of its kind.
+ * Both act on the pet you summoned last. English alias: /lumenpet.
  */
 public final class PetCommand {
     private static final String PERM = "cosmetics.pet";
@@ -20,8 +20,7 @@ public final class PetCommand {
     }
 
     public static void register(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher) {
-        LiteralCommandNode<CommandSourceStack> main = dispatcher.register(build("mascota"));
-        dispatcher.register(Commands.literal("pet").requires(src -> Permissions.check(src, PERM, true)).redirect(main));
+        dispatcher.register(build("lumenpet"));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> build(String name) {

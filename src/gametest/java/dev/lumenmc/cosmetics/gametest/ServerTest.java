@@ -227,7 +227,7 @@ public class ServerTest implements ModInitializer {
             p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
             var before = server.overworld().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(16));
             before.forEach(Entity::discard);
-            server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "hat remove");
+            server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "lumenhat remove");
             long dropped = server.overworld().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(16),
                     i -> i.getItem().is(Items.DIAMOND_HELMET)).size();
             check(p.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && dropped == 1, "hat remove, full inventory, creative=" + creative + " drops the helmet");
@@ -272,14 +272,14 @@ public class ServerTest implements ModInitializer {
         ServerPlayer p = FakePlayer.get(level);
         var cmd = server.getCommands();
         int teamsBefore = server.getScoreboard().getPlayerTeams().size();
-        cmd.performPrefixedCommand(p.createCommandSourceStack(), "namecolor celeste");
+        cmd.performPrefixedCommand(p.createCommandSourceStack(), "lumennamecolor celeste");
         check(dev.lumenmc.cosmetics.namecolor.NameColors.get(p.getUUID()) == net.minecraft.world.scores.TeamColor.DARK_AQUA, "namecolor celeste -> dark_aqua");
         var shown = p.getDisplayName().getStyle().getColor();
         check(shown != null && shown.getValue() == net.minecraft.world.scores.TeamColor.DARK_AQUA.rgb(), "display name carries the colour");
-        cmd.performPrefixedCommand(p.createCommandSourceStack(), "namecolor nonsense");
+        cmd.performPrefixedCommand(p.createCommandSourceStack(), "lumennamecolor nonsense");
         check(dev.lumenmc.cosmetics.namecolor.NameColors.get(p.getUUID()) == net.minecraft.world.scores.TeamColor.DARK_AQUA, "bad colour changes nothing");
         check(server.getScoreboard().getPlayerTeams().size() == teamsBefore, "server scoreboard teams untouched");
-        cmd.performPrefixedCommand(p.createCommandSourceStack(), "namecolor reset");
+        cmd.performPrefixedCommand(p.createCommandSourceStack(), "lumennamecolor reset");
         check(!dev.lumenmc.cosmetics.namecolor.NameColors.has(p.getUUID()), "namecolor reset clears it");
     }
 
@@ -309,16 +309,16 @@ public class ServerTest implements ModInitializer {
         ServerPlayer p = FakePlayer.get(level);
         var cmd = server.getCommands();
         PetStore.get().set(p.getUUID(), List.of());
-        cmd.performPrefixedCommand(p.createCommandSourceStack(), "mascota nombre Rex");
+        cmd.performPrefixedCommand(p.createCommandSourceStack(), "lumenpet nombre Rex");
         check(PetStore.get().get(p.getUUID()).isEmpty(), "naming with no pet changes nothing");
         PetStore.get().set(p.getUUID(), List.of(new PetChoice("cat", "")));
-        cmd.performPrefixedCommand(p.createCommandSourceStack(), "mascota nombre   Doña   Rex ");
+        cmd.performPrefixedCommand(p.createCommandSourceStack(), "lumenpet nombre   Doña   Rex ");
         check(PetStore.get().get(p.getUUID()).get(0).name().equals("Doña Rex"), "name set and cleaned: " + PetStore.get().get(p.getUUID()));
         for (String bad : new String[]{"§4Rex", "Re&x{", "x".repeat(40), "\uD83D\uDC31"}) {
-            cmd.performPrefixedCommand(p.createCommandSourceStack(), "mascota nombre " + bad);
+            cmd.performPrefixedCommand(p.createCommandSourceStack(), "lumenpet nombre " + bad);
             check(PetStore.get().get(p.getUUID()).get(0).name().equals("Doña Rex"), "bad name rejected: " + bad.length() + " chars");
         }
-        cmd.performPrefixedCommand(p.createCommandSourceStack(), "pet nombre");
+        cmd.performPrefixedCommand(p.createCommandSourceStack(), "lumenpet nombre");
         check(PetStore.get().get(p.getUUID()).get(0).name().isEmpty(), "/pet nombre without text removes the name");
 
         PetChoice cat = PetStore.get().get(p.getUUID()).get(0);

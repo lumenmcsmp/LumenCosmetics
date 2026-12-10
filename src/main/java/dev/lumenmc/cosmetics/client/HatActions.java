@@ -7,7 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
-/** Client side of /hat: just sends the commands, the server decides (permissions, binding, blocked items). */
+/** Client side of /lumenhat: just sends the commands, the server decides (permissions, binding, blocked items). */
 public final class HatActions {
     private HatActions() {
     }
@@ -27,13 +27,13 @@ public final class HatActions {
         if (mc.player == null) return;
         if (ClientConfig.get().confirmHatReplace && wouldReplace(mc)
                 && FabricLoader.getInstance().isModLoaded("lumenui")) {
-            Dialogs.confirmReplace(mc, () -> mc.player.connection.sendCommand("hat"));
+            Dialogs.confirmReplace(mc, () -> mc.player.connection.sendCommand("lumenhat"));
             return;
         }
-        mc.player.connection.sendCommand("hat");
+        mc.player.connection.sendCommand("lumenhat");
     }
 
     public static void remove(Minecraft mc) {
-        if (mc.player != null) mc.player.connection.sendCommand("hat remove");
+        if (mc.player != null) mc.player.connection.sendCommand("lumenhat remove");
     }
 }

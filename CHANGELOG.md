@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.7.0
+- Colour picker tab "Name" in the client screen (sends /lumennamecolor).
+- Commands renamed: /lumenhat, /lumenpet, /lumenparticles, /lumennamecolor (old names, aliases /head /mp /pet /mascota /colornombre removed).
 - 22 new pets (33 in total): wolf puppy, piglet, calf, mooshroom, lamb, frog, llama, pony, panda, tiny villager, turtle, goat, polar cub, armadillo, snowman, glow squid, bat, tiny magma cube, vex, and floating heart, totem and flame. Inspired by the roster of SimplePets, vanilla looks only, no extra mods.
 - New variants: sheep (16 colours), llama (4), horse (7), mooshroom (red, brown), panda (7 genes), villager (7 biomes). Some variants set several NBT keys.
 - Existing servers: `pets.json` gets the new skins added once (a marker file `pets.defaults-version` remembers it); edited or removed skins are never overwritten.
