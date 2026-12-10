@@ -33,6 +33,10 @@ public class LumenCosmetics implements ModInitializer {
         });
         LumenCosmeticsConfig cfg = LumenCosmeticsConfig.get();
         if (cfg.particles) ServerLifecycleEvents.SERVER_STARTING.register(server -> ParticleManager.init());
+        if (cfg.nameColors) {
+            dev.lumenmc.cosmetics.namecolor.NameColors.load();
+            dev.lumenmc.cosmetics.namecolor.NameTags.init();
+        }
         if (cfg.typing) TypingService.init();
         dev.lumenmc.cosmetics.pets.PetService.guard();
         if (cfg.pets) dev.lumenmc.cosmetics.pets.PetService.init();
@@ -40,6 +44,7 @@ public class LumenCosmetics implements ModInitializer {
             if (cfg.hat) HatCommand.register(dispatcher);
             if (cfg.particles) ParticleCommand.register(dispatcher);
             if (cfg.pets) dev.lumenmc.cosmetics.pets.PetCommand.register(dispatcher);
+            if (cfg.nameColors) dev.lumenmc.cosmetics.namecolor.NameColorCommand.register(dispatcher);
         });
     }
 

@@ -14,10 +14,19 @@ public final class PetVariants {
     }
 
     /** How the variant id is written into the entity's NBT: {@code key:"prefix+id"}. */
-    private record Spec(String key, String prefix, List<Variant> list, List<Integer> numbers) {
+    private record Spec(String key, String prefix, List<Variant> list, List<Integer> numbers, String template) {
         Spec(String key, String prefix, List<Variant> list) {
-            this(key, prefix, list, null);
+            this(key, prefix, list, null, null);
         }
+
+        Spec(String key, String prefix, List<Variant> list, List<Integer> numbers) {
+            this(key, prefix, list, numbers, null);
+        }
+    }
+
+    /** A variant that needs more than one NBT key (a panda's two genes, a villager's data): {@code %s} is the variant id. */
+    private static Spec templated(String template, List<Variant> list) {
+        return new Spec("", "", list, null, template);
     }
 
     private static Variant v(String id, String english, String icon) {
@@ -59,7 +68,38 @@ public final class PetVariants {
             Map.entry("minecraft:chicken", new Spec("variant", "minecraft:", CLIMATE)),
             Map.entry("minecraft:pig", new Spec("variant", "minecraft:", CLIMATE)),
             Map.entry("minecraft:cow", new Spec("variant", "minecraft:", CLIMATE)),
-            Map.entry("minecraft:frog", new Spec("variant", "minecraft:", CLIMATE)));
+            Map.entry("minecraft:frog", new Spec("variant", "minecraft:", CLIMATE)),
+            // ---- added in 0.7.0 (the roster of decorative pets of SimplePets, as vanilla looks only) ----
+            Map.entry("minecraft:sheep", new Spec("Color", "", List.of(
+                    v("white", "White", "minecraft:white_wool"), v("orange", "Orange", "minecraft:orange_wool"),
+                    v("magenta", "Magenta", "minecraft:magenta_wool"), v("light_blue", "Light blue", "minecraft:light_blue_wool"),
+                    v("yellow", "Yellow", "minecraft:yellow_wool"), v("lime", "Lime", "minecraft:lime_wool"),
+                    v("pink", "Pink", "minecraft:pink_wool"), v("gray", "Gray", "minecraft:gray_wool"),
+                    v("light_gray", "Light gray", "minecraft:light_gray_wool"), v("cyan", "Cyan", "minecraft:cyan_wool"),
+                    v("purple", "Purple", "minecraft:purple_wool"), v("blue", "Blue", "minecraft:blue_wool"),
+                    v("brown", "Brown", "minecraft:brown_wool"), v("green", "Green", "minecraft:green_wool"),
+                    v("red", "Red", "minecraft:red_wool"), v("black", "Black", "minecraft:black_wool")),
+                    List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15))),
+            Map.entry("minecraft:llama", new Spec("Variant", "", List.of(
+                    v("creamy", "Creamy", "minecraft:sand"), v("white", "White", "minecraft:white_wool"),
+                    v("brown", "Brown", "minecraft:brown_wool"), v("gray", "Gray", "minecraft:gray_wool")), List.of(0, 1, 2, 3))),
+            Map.entry("minecraft:horse", new Spec("Variant", "", List.of(
+                    v("white", "White", "minecraft:white_wool"), v("creamy", "Creamy", "minecraft:sand"),
+                    v("chestnut", "Chestnut", "minecraft:brown_terracotta"), v("brown", "Brown", "minecraft:brown_wool"),
+                    v("black", "Black", "minecraft:black_wool"), v("gray", "Gray", "minecraft:gray_wool"),
+                    v("dark_brown", "Dark brown", "minecraft:dark_oak_planks")), List.of(0, 1, 2, 3, 4, 5, 6))),
+            Map.entry("minecraft:mooshroom", new Spec("Type", "", List.of(
+                    v("red", "Red", "minecraft:red_mushroom"), v("brown", "Brown", "minecraft:brown_mushroom")))),
+            Map.entry("minecraft:panda", templated("{MainGene:\"%s\",HiddenGene:\"%s\"}", List.of(
+                    v("normal", "Normal", "minecraft:bamboo"), v("aggressive", "Aggressive", "minecraft:iron_sword"),
+                    v("lazy", "Lazy", "minecraft:white_bed"), v("worried", "Worried", "minecraft:cobweb"),
+                    v("playful", "Playful", "minecraft:slime_ball"), v("weak", "Weak", "minecraft:string"),
+                    v("brown", "Brown", "minecraft:brown_wool")))),
+            Map.entry("minecraft:villager", templated("{VillagerData:{type:\"minecraft:%s\",profession:\"minecraft:none\",level:1}}", List.of(
+                    v("plains", "Plains", "minecraft:grass_block"), v("desert", "Desert", "minecraft:sand"),
+                    v("jungle", "Jungle", "minecraft:jungle_log"), v("savanna", "Savanna", "minecraft:acacia_log"),
+                    v("snow", "Snow", "minecraft:snow_block"), v("swamp", "Swamp", "minecraft:lily_pad"),
+                    v("taiga", "Taiga", "minecraft:spruce_log")))));
 
     private PetVariants() {
     }
@@ -87,6 +127,7 @@ public final class PetVariants {
     public static String nbt(String entity, String variant) {
         Spec s = SPECS.get(normalize(entity));
         if (s == null || find(entity, variant) == null) return null;
+        if (s.template() != null) return s.template().replace("%s", variant);
         if (s.numbers() != null) {
             // parrot, rabbit and axolotl still read their variant as the legacy number, not a name
             for (int i = 0; i < s.list().size(); i++) if (s.list().get(i).id().equals(variant)) return "{" + s.key() + ":" + s.numbers().get(i) + "}";

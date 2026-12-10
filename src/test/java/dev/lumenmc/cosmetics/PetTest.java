@@ -153,6 +153,24 @@ class PetTest {
     }
 
     @Test
+    void newPetsHaveTheirVariantsAndTheMigrationOnlyAddsWhatIsMissing() {
+        assertEquals(16, PetVariants.of("minecraft:sheep").size());
+        assertEquals("{Color:14}", PetVariants.nbt("minecraft:sheep", "red"));
+        assertEquals("{Variant:3}", PetVariants.nbt("minecraft:llama", "gray"));
+        assertEquals("{Type:\"brown\"}", PetVariants.nbt("minecraft:mooshroom", "brown"));
+        assertEquals("{MainGene:\"lazy\",HiddenGene:\"lazy\"}", PetVariants.nbt("minecraft:panda", "lazy"));
+        assertEquals("{VillagerData:{type:\"minecraft:desert\",profession:\"minecraft:none\",level:1}}", PetVariants.nbt("minecraft:villager", "desert"));
+        assertNull(PetVariants.nbt("minecraft:panda", "lazy\"}"), "no SNBT injection through a template");
+        var mine = List.of(new PetSkin("cat", "My cat", "minecraft:cat", "", 0.9), new PetSkin("custom", "Mine", "minecraft:bee", "", 1.0));
+        var merged = PetSkins.withMissingDefaults(mine);
+        assertEquals("My cat", merged.get(0).name(), "an edited skin is kept as it is");
+        assertEquals(1, merged.stream().filter(s -> s.id().equals("cat")).count());
+        assertTrue(merged.stream().anyMatch(s -> s.id().equals("custom")) && merged.stream().anyMatch(s -> s.id().equals("sheep")));
+        assertEquals(PetSkins.allDefaults().size() + 1, merged.size());
+        assertEquals(PetSkins.allDefaults().size(), PetSkins.allDefaults().stream().map(PetSkin::id).distinct().count(), "default ids are unique");
+    }
+
+    @Test
     void variantsAreRealAndSpecific() {
         assertEquals(11, PetVariants.of("minecraft:cat").size());
         assertEquals(11, PetVariants.of("cat").size(), "namespace is optional");

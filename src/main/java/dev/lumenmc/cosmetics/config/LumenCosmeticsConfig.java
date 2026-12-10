@@ -20,6 +20,8 @@ public final class LumenCosmeticsConfig {
     public boolean particles = true;
     public boolean typing = true;
     public boolean pets = true;
+    /** /namecolor: name colours kept by this mod (team packets and display names, never the server's scoreboard). */
+    public boolean nameColors = true;
 
     /** Pets one player may have out at once (summoning another replaces the oldest). */
     public int maxPetsPerPlayer = 1;

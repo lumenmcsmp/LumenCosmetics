@@ -30,6 +30,9 @@ Each pet is a plain vanilla entity tagged `lumencosmetics_pet`, driven only by t
 - Client screen (0.6.0, needs a 0.6.0 server): in the Pets tab each pet that has variants shows a variant selector (◀ ▶, the current look in the subtitle) and one name field (red when invalid) applies to the pet you summon with *Summon / Save*. The server sends the available variants per type (`pet_catalog_v2`) and receives name + variant (`pet_choose_v2`); it validates every packet with the same rules as the commands and accepts one pet request per player per half second. Older clients keep working over the `_v1` channels, plus `/mascota nombre`, `/mascota skin` and the chest menu.
 - Limitation: mobs keep their vanilla hitbox (it can block clicks on the pet's tile); use the `item_display` look for something with no hitbox.
 
+## Name colours (0.7.0)
+`/namecolor <color>` colours your name in the tab list, above your head, in chat and in death messages. It never touches the server's scoreboard teams. `/namecolor migrate-teams [remove]` (op) turns the colour of old teams into name colours.
+
 ## Client (optional, 0.2.0+)
 The same jar has a client side. Install it (plus [LumenUI](https://github.com/lumenmcsmp/LumenUI) 0.3.0 or newer for the screens; Mod Menu optional) to get:
 - **Lumen Cosmetics screen** (key unbound by default; assign it in Controls): tabs Particles, Hat, Pets and Chat. The particle picker has search, favorites (★), and shows only the presets the server lets you use. It needs a server running Lumen Cosmetics 0.4.0+.

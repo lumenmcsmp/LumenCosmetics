@@ -87,6 +87,7 @@ public class ServerTest implements ModInitializer {
                 presets();
                 owners(server);
                 variants(server);
+                nameColor(server);
             chooseV2(server);
             }
         } catch (Throwable t) {
@@ -103,7 +104,7 @@ public class ServerTest implements ModInitializer {
     }
 
     private void run(ServerLevel level) {
-        check(PetSkins.all().size() == PetSkins.defaults().size(), "default pets.json loaded (" + PetSkins.all().size() + " skins)");
+        check(PetSkins.all().size() == PetSkins.allDefaults().size(), "default pets.json loaded (" + PetSkins.all().size() + " skins)");
         for (PetSkin skin : PetSkins.all().values()) {
             Optional<Entity> made = PetService.spawn(level, skin, "Boo");
             check(made.isPresent(), "spawn " + skin.id() + " (" + skin.entity() + ")");
@@ -266,9 +267,25 @@ public class ServerTest implements ModInitializer {
     }
 
     /** Names and variants: every variant spawns and sticks, commands validate, menu clicks apply, choices survive a store reload. */
+    private void nameColor(MinecraftServer server) {
+        ServerLevel level = server.overworld();
+        ServerPlayer p = FakePlayer.get(level);
+        var cmd = server.getCommands();
+        int teamsBefore = server.getScoreboard().getPlayerTeams().size();
+        cmd.performPrefixedCommand(p.createCommandSourceStack(), "namecolor celeste");
+        check(dev.lumenmc.cosmetics.namecolor.NameColors.get(p.getUUID()) == net.minecraft.world.scores.TeamColor.DARK_AQUA, "namecolor celeste -> dark_aqua");
+        var shown = p.getDisplayName().getStyle().getColor();
+        check(shown != null && shown.getValue() == net.minecraft.world.scores.TeamColor.DARK_AQUA.rgb(), "display name carries the colour");
+        cmd.performPrefixedCommand(p.createCommandSourceStack(), "namecolor nonsense");
+        check(dev.lumenmc.cosmetics.namecolor.NameColors.get(p.getUUID()) == net.minecraft.world.scores.TeamColor.DARK_AQUA, "bad colour changes nothing");
+        check(server.getScoreboard().getPlayerTeams().size() == teamsBefore, "server scoreboard teams untouched");
+        cmd.performPrefixedCommand(p.createCommandSourceStack(), "namecolor reset");
+        check(!dev.lumenmc.cosmetics.namecolor.NameColors.has(p.getUUID()), "namecolor reset clears it");
+    }
+
     private void variants(MinecraftServer server) throws Exception {
         ServerLevel level = server.overworld();
-        for (String skinId : new String[]{"cat", "fox", "parrot", "bunny", "axolotl", "chick"}) {
+        for (String skinId : new String[]{"cat", "fox", "parrot", "bunny", "axolotl", "chick", "wolf", "pig", "cow", "frog", "mooshroom", "sheep", "llama", "horse", "panda", "villager"}) {
             PetSkin skin = PetSkins.get(skinId);
             var list = dev.lumenmc.cosmetics.pets.PetVariants.of(skin.entity());
             check(!list.isEmpty(), skinId + " has variants");
@@ -277,7 +294,10 @@ public class ServerTest implements ModInitializer {
                 check(e != null && e.hasCustomName() && e.entityTags().contains(PetService.TAG), skinId + "/" + v.id() + " spawns named and tagged");
                 if (e == null) continue;
                 String nbt = saved(e, v.id());
-                check(nbt.contains(PetVariants.nbt(skin.entity(), v.id()).replaceAll("[{}]", "")), skinId + "/" + v.id() + " variant applied");
+                // multi-key variants (panda genes, villager type) are saved in another order and nesting: look for their distinctive part
+                String wanted = skinId.equals("panda") ? "MainGene:\"" + v.id() + "\"" : skinId.equals("villager") ? "minecraft:" + v.id()
+                        : PetVariants.nbt(skin.entity(), v.id()).replaceAll("[{}]", "");
+                check(nbt.contains(wanted), skinId + "/" + v.id() + " variant applied");
             }
         }
         Entity black = PetService.spawn(level, PetSkins.get("cat"), "", "black").orElseThrow();

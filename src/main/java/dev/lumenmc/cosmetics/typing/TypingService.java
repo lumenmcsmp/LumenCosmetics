@@ -91,13 +91,19 @@ public final class TypingService {
         return base.copy().append(MARK);
     }
 
+    /** A player's name colour was set, changed or cleared: the tab list, the nametag and the typing mark all follow it. */
+    public static void nameColorChanged(ServerPlayer p) {
+        refresh(p);
+    }
+
     private static void refresh(ServerPlayer p) {
         MinecraftServer server = p.level().getServer();
         boolean typing = STATE.isTyping(p.getUUID());
         server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
                 EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME), java.util.List.of(p)));
         String target = null;
-        if (typing) {
+        // a coloured player's typing mark rides on their private colour team (NameTags), never on a real or temporary team of this class
+        if (typing && !dev.lumenmc.cosmetics.namecolor.NameColors.has(p.getUUID())) {
             PlayerTeam real = p.getTeam();
             target = markTeam(real == null ? null : real.getName(), real == null ? java.util.List.of() : real.getPlayers(),
                     p.getScoreboardName(), m -> server.getPlayerList().getPlayerByName(m) != null, tempName(p));
@@ -109,6 +115,7 @@ public final class TypingService {
             if (target != null) showMark(viewer, p, target);
             if (ServerPlayNetworking.canSend(viewer, TypingStatePayload.TYPE)) ServerPlayNetworking.send(viewer, state);
         }
+        dev.lumenmc.cosmetics.namecolor.NameTags.reconcile(p);
     }
 
     /** Nametag marker via team packets to one viewer; the real scoreboard is never modified. */

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+- 22 new pets (33 in total): wolf puppy, piglet, calf, mooshroom, lamb, frog, llama, pony, panda, tiny villager, turtle, goat, polar cub, armadillo, snowman, glow squid, bat, tiny magma cube, vex, and floating heart, totem and flame. Inspired by the roster of SimplePets, vanilla looks only, no extra mods.
+- New variants: sheep (16 colours), llama (4), horse (7), mooshroom (red, brown), panda (7 genes), villager (7 biomes). Some variants set several NBT keys.
+- Existing servers: `pets.json` gets the new skins added once (a marker file `pets.defaults-version` remembers it); edited or removed skins are never overwritten.
+- Name colours: `/namecolor <color>` (alias `/colornombre`), `reset`, `list`. The 16 vanilla colours (also Spanish names). Shown in the tab list, above the head, in chat and in death messages with per-client team packets and display names: the server's scoreboard teams are never created or edited. Works together with the typing mark. Operators: `/namecolor set <player> <color|reset>` and `/namecolor migrate-teams [remove]`, which copies the colour of the old scoreboard teams to their members (and with `remove` deletes those teams). Saved in `config/lumencosmetics/name-colors.json`. Config `nameColors`, permissions `cosmetics.namecolor`, `.others`, `.migrate`.
+
 ## 0.6.0
 - Pets tab: every pet that has variants gets a variant selector (◀ ▶, current look shown) and the tab has a name field that turns red when the name is not allowed. Summon / Save sends name and variant together.
 - New versioned channels `pet_choose_v2` (client to server, with `canSend`) and `pet_catalog_v2` (server to client, now lists the variants of each skin and the variant of each active pet). The `_v1` channels still work for older clients, which keep `/mascota nombre`, `/mascota skin` and the chest menu.
