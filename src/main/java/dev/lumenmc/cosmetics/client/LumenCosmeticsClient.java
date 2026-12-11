@@ -29,6 +29,7 @@ public class LumenCosmeticsClient implements ClientModInitializer {
     private static final int BUTTON_SIZE = 20;
     private static KeyMapping openKey;
     private static KeyMapping hatKey;
+    private static boolean pendingOpen;
 
     @Override
     public void onInitializeClient() {
@@ -52,8 +53,23 @@ public class LumenCosmeticsClient implements ClientModInitializer {
             TypingSender.reset();
         });
 
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) ->
+                dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("lumencosmetics")
+                        .executes(ctx -> {
+                            pendingOpen = true; // the chat screen closes after the command, so open ours on the next tick
+                            return 1;
+                        })
+                        .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("hat").executes(ctx -> {
+                            HatActions.wear(Minecraft.getInstance());
+                            return 1;
+                        }))));
+
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             TypingSender.tick(mc);
+            if (pendingOpen) {
+                pendingOpen = false;
+                openScreen(mc);
+            }
             while (openKey.consumeClick()) openScreen(mc);
             while (hatKey.consumeClick()) HatActions.wear(mc);
         });

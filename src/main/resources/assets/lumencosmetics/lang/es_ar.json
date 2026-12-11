@@ -68,6 +68,7 @@
   "lumencosmetics.screen.pets.no_catalog": "Este servidor no tiene mascotas.",
   "lumencosmetics.screen.pets.empty": "No tenés aspectos de mascota disponibles.",
   "lumencosmetics.screen.toast.pet": "Mascota invocada",
+  "lumencosmetics.pet.list": "Mascotas: %s",
   "lumencosmetics.pet.summoned": "%s ahora te sigue.",
   "lumencosmetics.pet.dismissed": "Mascota despedida.",
   "lumencosmetics.pet.denied": "No podés tener mascota.",

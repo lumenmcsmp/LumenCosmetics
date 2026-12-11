@@ -68,6 +68,7 @@
   "lumencosmetics.screen.pets.no_catalog": "This server has no pets.",
   "lumencosmetics.screen.pets.empty": "No pet skins available for you.",
   "lumencosmetics.screen.toast.pet": "Pet summoned",
+  "lumencosmetics.pet.list": "Pets: %s",
   "lumencosmetics.pet.summoned": "%s is now following you.",
   "lumencosmetics.pet.dismissed": "Pet dismissed.",
   "lumencosmetics.pet.denied": "You can't have a pet.",

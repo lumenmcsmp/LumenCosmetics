@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.1
+- Use everything without a key or a screen: client command `/lumencosmetics` opens the Cosmetics screen (`/lumencosmetics hat` wears the held item). Pets: `/lumenpet lista`, `/lumenpet invocar <mascota> [nombre]` and `/lumenpet quitar` (same server checks as the screen).
+
 ## 0.7.0
 - Colour picker tab "Name" in the client screen (sends /lumennamecolor).
 - Commands renamed: /lumenhat, /lumenpet, /lumenparticles, /lumennamecolor (old names, aliases /head /mp /pet /mascota /colornombre removed).

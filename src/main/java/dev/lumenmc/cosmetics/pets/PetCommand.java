@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * /lumenpet nombre [texto]: name (or unname) your pet. /lumenpet skin: chest menu with the real variants of its kind.
+ * /lumenpet nombre [texto]: name (or unname) your pet. /lumenpet lista | invocar <mascota> [nombre] | quitar: no screen needed. /lumenpet skin: chest menu with the real variants of its kind.
  * Both act on the pet you summoned last. English alias: /lumenpet.
  */
 public final class PetCommand {
@@ -30,6 +30,15 @@ public final class PetCommand {
                         .executes(ctx -> rename(ctx.getSource().getPlayerOrException(), ""))
                         .then(Commands.argument("texto", StringArgumentType.greedyString())
                                 .executes(ctx -> rename(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "texto")))))
+                .then(Commands.literal("lista").executes(ctx -> list(ctx.getSource().getPlayerOrException())))
+                .then(Commands.literal("invocar")
+                        .then(Commands.argument("mascota", StringArgumentType.word())
+                                .suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(PetSkins.all().keySet(), b))
+                                .executes(ctx -> summon(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "mascota"), ""))
+                                .then(Commands.argument("texto", StringArgumentType.greedyString())
+                                        .executes(ctx -> summon(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "mascota"),
+                                                StringArgumentType.getString(ctx, "texto"))))))
+                .then(Commands.literal("quitar").executes(ctx -> dismiss(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("skin").executes(ctx -> skin(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("variante").executes(ctx -> skin(ctx.getSource().getPlayerOrException())));
     }
@@ -56,6 +65,26 @@ public final class PetCommand {
         }
         if (check.name().isEmpty()) say(p, "name.removed", "Pet name removed.");
         else p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.name.set", "Your pet is now called %s.", Component.literal(check.name())));
+        return 1;
+    }
+
+    /** Same path as the screen: the server validates skin, permission and name, then answers in chat. */
+    static int summon(ServerPlayer p, String skin, String name) {
+        if (!PetService.admit(p)) return 0;
+        PetService.handleChoose(p, new dev.lumenmc.cosmetics.net.PetChoosePayload(dev.lumenmc.cosmetics.net.PetChoosePayload.PROTOCOL,
+                dev.lumenmc.cosmetics.net.PetChoosePayload.Action.SUMMON, skin, name, ""));
+        return 1;
+    }
+
+    static int dismiss(ServerPlayer p) {
+        PetService.handleChoose(p, new dev.lumenmc.cosmetics.net.PetChoosePayload(dev.lumenmc.cosmetics.net.PetChoosePayload.PROTOCOL,
+                dev.lumenmc.cosmetics.net.PetChoosePayload.Action.DISMISS, "", "", ""));
+        return 1;
+    }
+
+    static int list(ServerPlayer p) {
+        p.sendSystemMessage(Component.translatableWithFallback("lumencosmetics.pet.list", "Pets: %s",
+                String.join(", ", PetSkins.all().keySet().stream().filter(id -> PetService.canUse(p, id)).toList())));
         return 1;
     }
 

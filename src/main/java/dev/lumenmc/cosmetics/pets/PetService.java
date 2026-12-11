@@ -119,6 +119,11 @@ public final class PetService {
                 && Permissions.check(p, "cosmetics.pet.skin." + skin, true);
     }
 
+    /** True when this player may summon that skin. */
+    public static boolean canUse(ServerPlayer p, String skin) {
+        return allowed(p, skin);
+    }
+
     /** What this player should have out right now: saved pets, else the config default, minus anything no longer allowed. */
     static List<PetChoice> desired(ServerPlayer p) {
         LumenCosmeticsConfig cfg = LumenCosmeticsConfig.get();
