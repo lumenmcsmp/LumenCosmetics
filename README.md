@@ -4,12 +4,12 @@
 
 **Report issues to:** https://github.com/lumenmcsmp/LumenCosmetics/issues
 
-Formerly *Cosmetics* (renamed in 0.3.0). Server-side cosmetics for Fabric 26.3 (Java 25): particle trails, `/lumenhat`, decorative pets and a chat typing indicator. Players need no mod, except to *trigger* the typing indicator and to choose a pet.
+Formerly *Cosmetics* (renamed in 0.3.0). Server-side cosmetics for Fabric 26.3 (Java 25): particle trails, `/lumen hat`, decorative pets and a chat typing indicator. Players need no mod, except to *trigger* the typing indicator and to choose a pet.
 
 | Module | What | Config toggle |
 |---|---|---|
-| `particles` | `/lumenparticles [list\|set <id>\|disable\|reload]` (alias `/mp`). JSON presets in `config/lumencosmetics/particles/` | `particles` |
-| `hat` | `/lumenhat` wears the held item, `/lumenhat remove` takes it off (alias `/head`). Respects Curse of Binding | `hat` |
+| `particles` | `/lumen particles [list\|set <id>\|disable\|reload]` (alias `/mp`). JSON presets in `config/lumencosmetics/particles/` | `particles` |
+| `hat` | `/lumen hat` wears the held item, `/lumen hat remove` takes it off (alias `/head`). Respects Curse of Binding | `hat` |
 | `pets` | A decorative pet (vanilla mob or display entity, no AI/damage/collision) that follows you like a vanilla pet. Pick the look in the client screen (Pets tab) | `pets` |
 | `typing` | Shows ✎ next to a player's name in the tab list and above their head while they type in chat | `typing` |
 
@@ -25,13 +25,13 @@ Each pet is a plain vanilla entity tagged `lumencosmetics_pet`, driven only by t
 - `config/lumencosmetics/pets.json`: list of looks `{ "id", "name", "entity", "nbt", "scale" }`. `entity` must be a Mob, display entity or armor stand (bosses are blocked); `nbt` is optional SNBT (e.g. `{Variant:2}` for a parrot, an `item` for `minecraft:item_display`); `scale` resizes living mobs (max 4).
 - `lumencosmetics.json`: `pets`, `maxPetsPerPlayer` (1), `defaultPetSkin` (for players who never chose, e.g. without the client mod), `petFollowDistance` (2.0, where a pet stops; it starts walking one block further).
 - Per-player choice (skin, name, variant): `config/lumencosmetics/pet-selection.json`.
-- Commands (`/lumenpet`, alias `/lumenpet`; they act on the pet you summoned last): `/lumenpet nombre <texto>` names it (letters, numbers, spaces and `- _ . ' ! ? ,`, max 32; no text removes the name), `/lumenpet lista` lists your pets, `/lumenpet invocar <mascota> [nombre]` summons one and `/lumenpet quitar` dismisses them (no screen needed; `/lumencosmetics` opens the screen without a key), `/lumenpet skin` opens a chest menu with the real vanilla variants of that animal (cat coats, fox, parrot, rabbit, axolotl, wolf, chicken/pig/cow/frog climates). Works without the mod. Name and variant are saved and re-applied on every respawn.
+- Commands (`/lumen pet`; they act on the pet you summoned last): `/lumen pet name <texto>` names it (letters, numbers, spaces and `- _ . ' ! ? ,`, max 32; no text removes the name), `/lumen pet list` lists your pets, `/lumen pet summon <mascota> [nombre]` summons one and `/lumen pet dismiss` dismisses them (no screen needed; `/lumenui cosmetics` opens the screen without a key), `/lumen pet skin` opens a chest menu with the real vanilla variants of that animal (cat coats, fox, parrot, rabbit, axolotl, wolf, chicken/pig/cow/frog climates). Works without the mod. Name and variant are saved and re-applied on every respawn.
 - Permissions: `cosmetics.pet`, `cosmetics.pet.skin.<id>` (both default allowed).
-- Client screen (0.6.0, needs a 0.6.0 server): in the Pets tab each pet that has variants shows a variant selector (◀ ▶, the current look in the subtitle) and one name field (red when invalid) applies to the pet you summon with *Summon / Save*. The server sends the available variants per type (`pet_catalog_v2`) and receives name + variant (`pet_choose_v2`); it validates every packet with the same rules as the commands and accepts one pet request per player per half second. Older clients keep working over the `_v1` channels, plus `/lumenpet nombre`, `/lumenpet skin` and the chest menu.
+- Client screen (0.6.0, needs a 0.6.0 server): in the Pets tab each pet that has variants shows a variant selector (◀ ▶, the current look in the subtitle) and one name field (red when invalid) applies to the pet you summon with *Summon / Save*. The server sends the available variants per type (`pet_catalog_v2`) and receives name + variant (`pet_choose_v2`); it validates every packet with the same rules as the commands and accepts one pet request per player per half second. Older clients keep working over the `_v1` channels, plus `/lumen pet name`, `/lumen pet skin` and the chest menu.
 - Limitation: mobs keep their vanilla hitbox (it can block clicks on the pet's tile); use the `item_display` look for something with no hitbox.
 
 ## Name colours (0.7.0)
-`/lumennamecolor <color>` colours your name in the tab list, above your head, in chat and in death messages. It never touches the server's scoreboard teams. `/lumennamecolor migrate-teams [remove]` (op) turns the colour of old teams into name colours.
+`/lumen namecolor <color>` colours your name in the tab list, above your head, in chat and in death messages. It never touches the server's scoreboard teams. `/lumen namecolor migrate-teams [remove]` (op) turns the colour of old teams into name colours.
 
 ## Client (optional, 0.2.0+)
 The same jar has a client side. Install it (plus [LumenUI](https://github.com/lumenmcsmp/LumenUI) 0.3.0 or newer for the screens; Mod Menu optional) to get:
@@ -43,4 +43,4 @@ The same jar has a client side. Install it (plus [LumenUI](https://github.com/lu
 Without LumenUI the mod still works; only the screens are missing. To build from source put `lumenui-0.3.0+26.3.jar` in `libs/`.
 
 ## Credits
-The particle module is ported from [MagicParticles](https://github.com/DrexHD/MagicParticles) by DrexHD (MIT); presets and preset format are compatible. `/lumenhat` and the typing indicator are clean-room implementations (inspired by EssentialsX and WATUT, no code used).
+The particle module is ported from [MagicParticles](https://github.com/DrexHD/MagicParticles) by DrexHD (MIT); presets and preset format are compatible. `/lumen hat` and the typing indicator are clean-room implementations (inspired by EssentialsX and WATUT, no code used).

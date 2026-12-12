@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.0
+- Commands: everything the mod offers now hangs from the single `/lumen` root (see the table in LumenMC `docs/COMANDOS.md`). The old `/lumen*` roots are gone, with no aliases. Pets: `/lumen pet list|summon|dismiss|name|skin` (were `lista|invocar|quitar|nombre|skin|variante`; `variante` is gone). The Cosmetics screen opens with `/lumenui cosmetics`.
+
 ## 0.7.2
 - Fixed: the particles tab of the Cosmetics screen sent the old `/particles` command ("unknown command"); it now sends `/lumenparticles`.
 

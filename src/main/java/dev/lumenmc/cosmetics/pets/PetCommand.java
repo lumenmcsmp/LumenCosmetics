@@ -10,8 +10,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * /lumenpet nombre [texto]: name (or unname) your pet. /lumenpet lista | invocar <mascota> [nombre] | quitar: no screen needed. /lumenpet skin: chest menu with the real variants of its kind.
- * Both act on the pet you summoned last. English alias: /lumenpet.
+ * /lumen pet name [texto]: name (or unname) your pet. /lumen pet list | summon <mascota> [nombre] | dismiss: no screen needed. /lumen pet skin: chest menu with the real variants of its kind.
+ * Both act on the pet you summoned last.
  */
 public final class PetCommand {
     private static final String PERM = "cosmetics.pet";
@@ -20,27 +20,26 @@ public final class PetCommand {
     }
 
     public static void register(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(build("lumenpet"));
+        dispatcher.register(Commands.literal("lumen").then(build("pet")));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> build(String name) {
         return Commands.literal(name)
                 .requires(src -> Permissions.check(src, PERM, true))
-                .then(Commands.literal("nombre")
+                .then(Commands.literal("name")
                         .executes(ctx -> rename(ctx.getSource().getPlayerOrException(), ""))
                         .then(Commands.argument("texto", StringArgumentType.greedyString())
                                 .executes(ctx -> rename(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "texto")))))
-                .then(Commands.literal("lista").executes(ctx -> list(ctx.getSource().getPlayerOrException())))
-                .then(Commands.literal("invocar")
+                .then(Commands.literal("list").executes(ctx -> list(ctx.getSource().getPlayerOrException())))
+                .then(Commands.literal("summon")
                         .then(Commands.argument("mascota", StringArgumentType.word())
                                 .suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(PetSkins.all().keySet(), b))
                                 .executes(ctx -> summon(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "mascota"), ""))
                                 .then(Commands.argument("texto", StringArgumentType.greedyString())
                                         .executes(ctx -> summon(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "mascota"),
                                                 StringArgumentType.getString(ctx, "texto"))))))
-                .then(Commands.literal("quitar").executes(ctx -> dismiss(ctx.getSource().getPlayerOrException())))
-                .then(Commands.literal("skin").executes(ctx -> skin(ctx.getSource().getPlayerOrException())))
-                .then(Commands.literal("variante").executes(ctx -> skin(ctx.getSource().getPlayerOrException())));
+                .then(Commands.literal("dismiss").executes(ctx -> dismiss(ctx.getSource().getPlayerOrException())))
+                .then(Commands.literal("skin").executes(ctx -> skin(ctx.getSource().getPlayerOrException())));
     }
 
     private static int say(ServerPlayer p, String key, String fallback, Object... args) {

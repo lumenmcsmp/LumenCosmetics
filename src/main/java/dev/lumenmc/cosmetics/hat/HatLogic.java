@@ -1,6 +1,6 @@
 package dev.lumenmc.cosmetics.hat;
 
-/** Pure decision table for /lumenhat so it can be unit tested without a running game. */
+/** Pure decision table for /lumen hat so it can be unit tested without a running game. */
 public final class HatLogic {
     private HatLogic() {
     }

@@ -14,7 +14,7 @@ public final class PresetList {
 
     /**
      * Preset to re-apply on the next join after a catalog update: follows changes made by command during the session
-     * (otherwise "/lumenparticles disable" would be undone on rejoin). The first catalog has previous = "" and keeps it.
+     * (otherwise "/lumen particles disable" would be undone on rejoin). The first catalog has previous = "" and keeps it.
      */
     public static String remember(String last, String previous, String selected) {
         if (!selected.isEmpty()) return selected;

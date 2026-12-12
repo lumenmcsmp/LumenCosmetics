@@ -54,7 +54,7 @@ public class LumenCosmeticsClient implements ClientModInitializer {
         });
 
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) ->
-                dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("lumencosmetics")
+                dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("lumenui").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("cosmetics")
                         .executes(ctx -> {
                             pendingOpen = true; // the chat screen closes after the command, so open ours on the next tick
                             return 1;
@@ -62,7 +62,7 @@ public class LumenCosmeticsClient implements ClientModInitializer {
                         .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("hat").executes(ctx -> {
                             HatActions.wear(Minecraft.getInstance());
                             return 1;
-                        }))));
+                        })))));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             TypingSender.tick(mc);
@@ -115,7 +115,7 @@ public class LumenCosmeticsClient implements ClientModInitializer {
         // first catalog of a connection: bring back the preset the player had last time
         if (ClientState.takeAutoApply() && cfg.rememberPreset && payload.selected().isEmpty() && !cfg.lastPreset.isEmpty()
                 && payload.presets().stream().anyMatch(e -> e.id().equals(cfg.lastPreset)) && mc.player != null) {
-            mc.player.connection.sendCommand("lumenparticles set \"" + cfg.lastPreset + "\"");
+            mc.player.connection.sendCommand("lumen particles set \"" + cfg.lastPreset + "\"");
         }
     }
 }

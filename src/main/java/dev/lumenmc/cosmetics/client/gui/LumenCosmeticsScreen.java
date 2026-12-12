@@ -80,7 +80,7 @@ public final class LumenCosmeticsScreen extends LumenScreen {
 
     // ---- Name colour ---------------------------------------------------------------------------------------------
 
-    /** 16 colour buttons and a reset. The server keeps the colour; this only sends /lumennamecolor, like the hat tab. */
+    /** 16 colour buttons and a reset. The server keeps the colour; this only sends /lumen namecolor, like the hat tab. */
     private void initName(UiLayout l, int top, int bh, int gap) {
         var palette = dev.lumenmc.cosmetics.namecolor.NameColors.PALETTE;
         int cols = 4;
@@ -91,12 +91,12 @@ public final class LumenCosmeticsScreen extends LumenScreen {
             int y = top + 14 + (i / cols) * (bh + gap);
             Component label = Component.literal(color.getSerializedName().replace('_', ' ')).withStyle(dev.lumenmc.cosmetics.namecolor.NameColors.style(color));
             addRenderableWidget(Button.builder(label, b -> {
-                send("lumennamecolor " + color.getSerializedName());
+                send("lumen namecolor " + color.getSerializedName());
                 if (ClientConfig.get().toasts) Toasts.success(t("toast.namecolor"), label);
             }).bounds(cell.x(), y, cell.w(), bh).build());
         }
         int ry = top + 14 + 4 * (bh + gap);
-        addRenderableWidget(Button.builder(t("name.reset"), b -> send("lumennamecolor reset"))
+        addRenderableWidget(Button.builder(t("name.reset"), b -> send("lumen namecolor reset"))
                 .bounds(l.left(), ry, l.width(), bh).build());
     }
 
@@ -111,7 +111,7 @@ public final class LumenCosmeticsScreen extends LumenScreen {
             refreshItems();
         }));
         addRenderableWidget(Button.builder(t("disable"), b -> {
-            send("lumenparticles disable");
+            send("lumen particles disable");
             ClientConfig.get().lastPreset = "";
             ClientConfig.save();
         }).bounds(l.left() + l.width() - 90, top, 90, bh).build());
@@ -146,7 +146,7 @@ public final class LumenCosmeticsScreen extends LumenScreen {
     }
 
     private void select(Entry e) {
-        send("lumenparticles set \"" + e.id() + "\"");
+        send("lumen particles set \"" + e.id() + "\"");
         ClientConfig cfg = ClientConfig.get();
         cfg.lastPreset = e.id();
         ClientConfig.save();
@@ -280,7 +280,7 @@ public final class LumenCosmeticsScreen extends LumenScreen {
 
     @Override
     public void tick() {
-        // the server answers /lumenparticles set asynchronously: redraw when the catalog or the active preset changes
+        // the server answers /lumen particles set asynchronously: redraw when the catalog or the active preset changes
         if (!ClientState.selected().equals(shownSelected) || ClientState.presets().size() != shownCount) {
             shownSelected = ClientState.selected();
             shownCount = ClientState.presets().size();

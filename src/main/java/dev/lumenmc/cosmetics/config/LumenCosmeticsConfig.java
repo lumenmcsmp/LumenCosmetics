@@ -20,7 +20,7 @@ public final class LumenCosmeticsConfig {
     public boolean particles = true;
     public boolean typing = true;
     public boolean pets = true;
-    /** /lumennamecolor: name colours kept by this mod (team packets and display names, never the server's scoreboard). */
+    /** /lumen namecolor: name colours kept by this mod (team packets and display names, never the server's scoreboard). */
     public boolean nameColors = true;
 
     /** Pets one player may have out at once (summoning another replaces the oldest). */
@@ -30,7 +30,7 @@ public final class LumenCosmeticsConfig {
     /** Blocks from the owner at which a following pet stops. */
     public double petFollowDistance = 2.0;
 
-    /** Item ids nobody may wear with /lumenhat (e.g. "minecraft:tnt"), unless they have cosmetics.hat.prevent.bypass. */
+    /** Item ids nobody may wear with /lumen hat (e.g. "minecraft:tnt"), unless they have cosmetics.hat.prevent.bypass. */
     public List<String> hatBlockedItems = new ArrayList<>();
 
     public static LumenCosmeticsConfig get() {

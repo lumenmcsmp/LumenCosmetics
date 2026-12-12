@@ -9,13 +9,13 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
-/** /lumenparticles [list] | set <id> | disable | reload  (alias /mp). */
+/** /lumen particles [list] | set <id> | disable | reload  (alias /mp). */
 public final class ParticleCommand {
     private ParticleCommand() {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("lumenparticles")
+        dispatcher.register(Commands.literal("lumen").then(Commands.literal("particles")
                 .requires(s -> Permissions.check(s, "cosmetics.particles", true))
                 .executes(ctx -> list(ctx.getSource()))
                 .then(Commands.literal("list").executes(ctx -> list(ctx.getSource())))
@@ -39,7 +39,7 @@ public final class ParticleCommand {
                             if (ok) ctx.getSource().sendSuccess(() -> Component.translatableWithFallback("lumencosmetics.particles.reloaded", "Particles reloaded (%s).", ParticleManager.particles().size()), false);
                             else ctx.getSource().sendFailure(Component.translatableWithFallback("lumencosmetics.particles.reload_errors", "Reloaded with errors, see the server log."));
                             return ParticleManager.particles().size();
-                        })));
+                        }))));
     }
 
     private static boolean allowed(CommandSourceStack src, String id) {
