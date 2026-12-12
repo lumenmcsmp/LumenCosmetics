@@ -111,7 +111,7 @@ public final class LumenCosmeticsScreen extends LumenScreen {
             refreshItems();
         }));
         addRenderableWidget(Button.builder(t("disable"), b -> {
-            send("particles disable");
+            send("lumenparticles disable");
             ClientConfig.get().lastPreset = "";
             ClientConfig.save();
         }).bounds(l.left() + l.width() - 90, top, 90, bh).build());
@@ -146,7 +146,7 @@ public final class LumenCosmeticsScreen extends LumenScreen {
     }
 
     private void select(Entry e) {
-        send("particles set \"" + e.id() + "\"");
+        send("lumenparticles set \"" + e.id() + "\"");
         ClientConfig cfg = ClientConfig.get();
         cfg.lastPreset = e.id();
         ClientConfig.save();

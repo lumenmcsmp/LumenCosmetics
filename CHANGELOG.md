@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.2
+- Fixed: the particles tab of the Cosmetics screen sent the old `/particles` command ("unknown command"); it now sends `/lumenparticles`.
+
 ## 0.7.1
 - Use everything without a key or a screen: client command `/lumencosmetics` opens the Cosmetics screen (`/lumencosmetics hat` wears the held item). Pets: `/lumenpet lista`, `/lumenpet invocar <mascota> [nombre]` and `/lumenpet quitar` (same server checks as the screen).
 
